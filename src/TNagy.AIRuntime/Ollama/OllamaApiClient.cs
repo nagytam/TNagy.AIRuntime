@@ -5,7 +5,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace TNagy.AIRuntime.Ollama;
 
-/// <summary>Thin HTTP client for the Ollama management API (version, models, pull, delete).</summary>
+/// <summary>Thin HTTP client for the Ollama management API (version, models, running models, pull, delete, generate).</summary>
 internal sealed class OllamaApiClient
 {
     private readonly HttpClient _http;
@@ -49,6 +49,14 @@ internal sealed class OllamaApiClient
         using var response = await _http.GetAsync(Url("api/tags"), cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
         var dto = await response.Content.ReadFromJsonAsync(OllamaJsonContext.Default.OllamaTagsResponse, cancellationToken);
+        return dto?.Models ?? [];
+    }
+
+    public async Task<List<OllamaRunningModel>> GetRunningModelsAsync(CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync(Url("api/ps"), cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var dto = await response.Content.ReadFromJsonAsync(OllamaJsonContext.Default.OllamaPsResponse, cancellationToken);
         return dto?.Models ?? [];
     }
 

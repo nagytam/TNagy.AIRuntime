@@ -1,12 +1,14 @@
 # TNagy.AIRuntime
 
-A .NET 11 library to install, run and use local AI models. Model access goes through
+A .NET 11 library to install, run, manage and use local AI models. Model access goes through
 [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) (`IChatClient`, `IEmbeddingGenerator`).
 
-- **Ollama** (Linux, Windows, macOS): detects or installs it, starts `ollama serve`, manages models, serves chat and embeddings.
-- **OpenAI-compatible endpoints** (LM Studio, llama.cpp server, vLLM, ...): configure any `/v1` base URL and key.
-- **Extension point**: add other local platforms (for example a native Windows or macOS offering) by implementing `ILocalModelProvider`.
-- **Package managers**: installs through `winget` (Windows) or Homebrew (macOS/Linux) when the runtime is missing.
+- **Ollama** (Linux, Windows, macOS): installs it with winget, apt or Homebrew, starts `ollama serve`, manages models, serves chat and embeddings.
+- **llama.cpp** (Linux, Windows, macOS): installs or locates `llama-server`, downloads GGUF files, and runs one server per loaded model, so several models run at once.
+- **OpenAI-compatible endpoints** (LM Studio, vLLM, any `/v1` server): a mutable endpoint manager lets you add, change and remove endpoints at runtime.
+- **Model lifecycle**: load and unload models, list what is loaded with memory use, check disk space before downloads, stop servers when idle, restart servers.
+- **Logging**: every provider reports through `ILogger`.
+- **Extension point**: implement `ILocalModelProvider` for another platform.
 
 Targets `net11.0`.
 
@@ -14,32 +16,121 @@ Targets `net11.0`.
 
 ```csharp
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using TNagy.AIRuntime;
 
-var runtime = LocalAIRuntime.CreateBuilder()
-    .AddOllama()                                                       // installs/starts Ollama if needed
+using var runtime = LocalAIRuntime.CreateBuilder()
+    .WithLoggerFactory(loggerFactory)
+    .AddOllama(o => o.StopIfIdleAfter = TimeSpan.FromMinutes(10))
+    .AddLlamaCpp(o => o.ModelsDirectory = @"D:\models")
     .AddOpenAICompatible("lmstudio", "LM Studio", new Uri("http://localhost:1234/v1"))
     .Build();
 
-var ollama = await runtime.EnsureReadyAsync("ollama");                 // install (if missing) + start
-await foreach (var p in ollama.PullModelAsync("llama3.2"))             // download with progress
+var ollama = await runtime.EnsureReadyAsync("ollama");                  // install (if missing) + start
+await foreach (var p in ollama.PullModelAsync("llama3.2"))              // download with progress
     Console.WriteLine($"{p.Status} {p.Fraction:P0}");
 
 IChatClient chat = ollama.CreateChatClient("llama3.2");
-var reply = await chat.GetResponseAsync("Say hello in one sentence.");
-Console.WriteLine(reply.Text);
-
-await foreach (var update in chat.GetStreamingResponseAsync("Count to five."))
-    Console.Write(update.Text);
-
-IEmbeddingGenerator<string, Embedding<float>> embedder = ollama.CreateEmbeddingGenerator("nomic-embed-text");
-var vectors = await embedder.GenerateAsync(["first text", "second text"]);
+Console.WriteLine((await chat.GetResponseAsync("Say hello in one sentence.")).Text);
 ```
+
+### Model lifecycle
+
+Ollama and llama.cpp implement `IModelLifecycle`. Get it from the runtime:
+
+```csharp
+var lifecycle = runtime.GetLifecycle("ollama");
+
+await lifecycle.LoadModelAsync("llama3.2", keepAlive: TimeSpan.FromMinutes(5));  // warm up
+foreach (var m in await lifecycle.ListLoadedModelsAsync())
+    Console.WriteLine($"{m.Name}: {m.SizeVramBytes} bytes VRAM, {m.SystemMemoryBytes} bytes RAM");
+await lifecycle.UnloadModelAsync("llama3.2");
+
+var storage = await lifecycle.GetStorageInfoAsync();   // FreeBytes, TotalBytes, ModelBytes, PartialDownloadBytes
+var memory = await lifecycle.GetMemoryInfoAsync();     // TotalBytes, AvailableBytes (Linux; null elsewhere)
+
+await lifecycle.RestartAsync();                        // restarts a server this library started
+await lifecycle.StopAsync();                           // stops it; the next request starts it again
+```
+
+| Operation | Ollama | llama.cpp |
+|---|---|---|
+| Load | empty generate request with `keep_alive` | starts a `llama-server` for the model on a free port |
+| Unload | `keep_alive` 0 | stops that model's server |
+| Loaded models and memory | `GET /api/ps`: VRAM, RAM = size − VRAM | the server process's resident memory |
+| Disk space | free space of the models directory | free space of the models directory |
+| Several models at once | yes (Ollama's own setting, for example `OLLAMA_MAX_LOADED_MODELS` in `ServerEnvironment`) | yes, one process per model |
+
+**Disk space.** Before a download starts, the free space must hold the download plus a 256 MB margin, otherwise `InsufficientDiskSpaceException` is thrown. Ollama checks each layer while it pulls, so a pull stops before the disk fills.
+
+**Memory.** `GetMemoryInfoAsync` reports system memory. A llama.cpp load logs a warning when the model file is larger than the available memory. The check does not stop the load, because llama.cpp can use memory-mapped files.
+
+### llama.cpp
+
+```csharp
+var llama = runtime.GetProvider("llamacpp");
+
+// Download a GGUF file (the URL is the model name)
+await foreach (var p in llama.PullModelAsync("https://huggingface.co/<repo>/resolve/main/<file>.gguf"))
+    Console.WriteLine($"{p.Status} {p.Completed} / {p.Total}");
+
+// Two models at the same time: each gets its own llama-server and port (8080, 8081, ...)
+await runtime.GetLifecycle("llamacpp").LoadModelAsync("qwen2.5-7b-instruct-q4_k_m.gguf");
+await runtime.GetLifecycle("llamacpp").LoadModelAsync("nomic-embed-text-v1.5.Q8_0.gguf");
+
+var chat = llama.CreateChatClient("qwen2.5-7b-instruct-q4_k_m.gguf");     // routed to its server
+var embedder = llama.CreateEmbeddingGenerator("nomic-embed-text-v1.5.Q8_0.gguf");
+```
+
+Set `ServerArguments` for llama-server options, for example `-ngl 99` for GPU layers, `-c 8192` for context, and `--embeddings` for embedding models. A server started outside this library on the endpoint port is used as it is, when this library has no server running.
+
+### OpenAI-compatible endpoints
+
+Endpoints can change while the application runs:
+
+```csharp
+var endpoints = runtime.OpenAIEndpoints;
+endpoints.Changed += change => Console.WriteLine($"{change.Kind} {change.Id}");
+
+endpoints.Add(new OpenAICompatibleOptions("vllm", "vLLM", new Uri("http://gpu-box:8000/v1"), apiKey));
+endpoints.Update(new OpenAICompatibleOptions("vllm", "vLLM", new Uri("http://gpu-box:8001/v1"), apiKey));
+endpoints.Remove("vllm");
+
+var provider = runtime.GetProvider("vllm");   // look it up again after an update
+```
+
+Ids must be unique across the endpoints and the built-in providers. `Update` replaces the provider, so callers that hold the old one keep the old endpoint. The manager keeps endpoints in memory; save them yourself if you need them after a restart.
+
+### Stop if idle
+
+`StopIfIdleAfter` (on any provider's options) stops a server process that this library started, once no request has been in flight for that long. The next request starts it again. Servers that were not started by this library are never stopped.
+
+### Logging
+
+```csharp
+builder.WithLoggerFactory(loggerFactory)              // all built-in providers and the endpoint manager
+// or per provider:
+.AddOllama(o => o.Logger = logger)
+```
+
+The library logs installation attempts, server starts and stops, idle stops, model loads and unloads, downloads, and memory warnings. It never logs API keys.
 
 ### Configuration
 
-`OllamaOptions` controls the endpoint, an explicit executable path, auto-start, server environment variables,
-the startup timeout, and the package managers and package ids used for installation.
+Each server provider takes these options (`ManagedServerOptions`): `Endpoint`, `ExecutablePath`, `AutoStartServer`, `StopServerOnDispose`, `StopIfIdleAfter`, `StartupTimeout`, `ServerEnvironment`, `PackageManagers`, `PackageIds`, `Logger`.
+`OllamaOptions.ModelsDirectory` and `LlamaCppOptions.ModelsDirectory`, `LlamaCppOptions.ServerArguments` are provider specific.
+
+## Installation
+
+When the executable is missing, `EnsureReadyAsync` installs it with the first package manager that works:
+
+| Platform | Order | Ollama package | llama.cpp package |
+|---|---|---|---|
+| Windows | winget | `Ollama.Ollama` | `ggml.llamacpp` |
+| Debian / Ubuntu | apt | `ollama` (availability depends on the distribution) | none; set `ExecutablePath` or use Homebrew |
+| macOS, Linux | Homebrew | `ollama` | `llama.cpp` |
+
+Package ids can be changed in `PackageIds`. apt runs through `sudo -n` when not root, so it fails instead of waiting for a password. The library never runs a shell: commands start with argument lists.
 
 ## Adding another platform
 
@@ -49,23 +140,17 @@ public sealed class NativeMacProvider : ILocalModelProvider
     public string Id => "native-mac";
     public string DisplayName => "Native macOS AI";
     // Implement status, install, start, models, pull/delete, and create IChatClient / embedding generators.
+    // Also implement IModelLifecycle to take part in lifecycle management.
 }
 
 var runtime = LocalAIRuntime.CreateBuilder().AddProvider(new NativeMacProvider()).Build();
 ```
 
-## Platform notes
-
-| Platform | Install | Server | Notes |
-|---|---|---|---|
-| Windows | `winget install Ollama.Ollama` | `ollama serve` started by the library | winget may need an elevated shell |
-| macOS | `brew install ollama` | `ollama serve` started by the library | The Ollama.app bundle path is also detected |
-| Linux | `brew install ollama` (Homebrew or Linuxbrew) | `ollama serve` started by the library | Without Homebrew, install Ollama manually from https://ollama.com/download |
-
-The library never runs a shell: commands are started with argument lists. Auto-start only applies to local endpoints.
-OpenAI-compatible endpoints are never installed or started by the library.
-
 ## Build, test and publish
+
+```bash
+dotnet test TNagy.AIRuntime.slnx
+```
 
 - `.github/workflows/build.yml` builds and tests on Ubuntu, Windows and macOS for every push and pull request to `main`.
 - `.github/workflows/publish-nuget.yml` runs after a successful `Build` on `main` (push events only) and publishes the package to NuGet using [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) (OIDC). No API key is stored in GitHub. Setup:
@@ -73,8 +158,8 @@ OpenAI-compatible endpoints are never installed or started by the library.
   2. In the repository settings, set the variable `NUGET_USER` to your nuget.org profile name.
   3. Create the `production` environment in the repository settings.
 
-```bash
-dotnet test TNagy.AIRuntime.slnx
-```
+Tests use MSTest and Moq. The HTTP paths are tested against a fake `HttpMessageHandler`; the process and idle paths use small fakes and timing margins.
 
-Tests use MSTest and Moq. The HTTP paths are tested against a fake `HttpMessageHandler`.
+## License
+
+MIT. See [LICENSE](LICENSE).

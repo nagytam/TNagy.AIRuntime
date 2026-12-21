@@ -7,11 +7,11 @@ namespace TNagy.AIRuntime.Tests;
 public class DefaultPackageManagersTests
 {
     [TestMethod]
-    public void Create_returns_winget_then_homebrew()
+    public void Create_returns_winget_apt_then_homebrew()
     {
         var managers = DefaultPackageManagers.Create(Mock.Of<IProcessRunner>());
 
-        CollectionAssert.AreEqual(new[] { "winget", "brew" }, managers.Select(m => m.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "winget", "apt", "brew" }, managers.Select(m => m.Name).ToArray());
     }
 
     [TestMethod]

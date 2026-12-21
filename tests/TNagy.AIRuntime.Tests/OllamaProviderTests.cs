@@ -555,7 +555,7 @@ public class OllamaProviderInstallTests
         var result = await provider.InstallAsync();
 
         Assert.IsFalse(result.Succeeded);
-        StringAssert.Contains(result.Message, "reported success but ollama was not found");
+        StringAssert.Contains(result.Message, "reported success but Ollama was not found");
     }
 
     [TestMethod]
@@ -595,6 +595,6 @@ public class OllamaServerProcessTests
     private static class OllamaServerProcessStarter
     {
         public static void Start(string executable) =>
-            _ = Ollama.OllamaServerProcess.Start(executable, new Uri("http://127.0.0.1:11434/"), new Dictionary<string, string>());
+            _ = TNagy.AIRuntime.ServerProcess.Start(executable, ["serve"], new Dictionary<string, string>());
     }
 }

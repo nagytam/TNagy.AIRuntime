@@ -31,6 +31,19 @@ internal sealed class OllamaModelDetails
     public string? QuantizationLevel { get; set; }
 }
 
+internal sealed class OllamaPsResponse
+{
+    public List<OllamaRunningModel>? Models { get; set; }
+}
+
+internal sealed class OllamaRunningModel
+{
+    public string Name { get; set; } = string.Empty;
+    public long Size { get; set; }
+    public long SizeVram { get; set; }
+    public DateTimeOffset? ExpiresAt { get; set; }
+}
+
 internal sealed class OllamaModelRequest
 {
     public string Model { get; set; } = string.Empty;
@@ -50,6 +63,21 @@ internal sealed class OllamaPullLine
     public string? Error { get; set; }
 }
 
+/// <summary>A request without a prompt loads the model, and <c>keep_alive</c> of "0" unloads it.</summary>
+internal sealed class OllamaGenerateRequest
+{
+    public string Model { get; set; } = string.Empty;
+    public string? KeepAlive { get; set; }
+    public bool Stream { get; set; }
+}
+
+internal sealed class OllamaGenerateResponse
+{
+    public string? Model { get; set; }
+    public bool Done { get; set; }
+    public string? Error { get; set; }
+}
+
 internal sealed class OllamaErrorResponse
 {
     public string? Error { get; set; }
@@ -60,9 +88,12 @@ internal sealed class OllamaErrorResponse
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(OllamaVersionResponse))]
 [JsonSerializable(typeof(OllamaTagsResponse))]
+[JsonSerializable(typeof(OllamaPsResponse))]
 [JsonSerializable(typeof(OllamaModelRequest))]
 [JsonSerializable(typeof(OllamaPullRequest))]
 [JsonSerializable(typeof(OllamaPullLine))]
+[JsonSerializable(typeof(OllamaGenerateRequest))]
+[JsonSerializable(typeof(OllamaGenerateResponse))]
 [JsonSerializable(typeof(OllamaErrorResponse))]
 internal sealed partial class OllamaJsonContext : JsonSerializerContext
 {
