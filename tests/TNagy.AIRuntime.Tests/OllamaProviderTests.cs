@@ -59,7 +59,8 @@ public class OllamaProviderStatusTests
 
         Assert.IsTrue(status.IsRunning);
         Assert.AreEqual("0.9.0", status.Version);
-        Assert.IsFalse(status.IsInstalled);
+        Assert.IsTrue(status.IsInstalled, "A server that answers is installed, even without a program this library can find.");
+        Assert.IsTrue(status.IsExternal, "This library did not start the server.");
         Assert.IsNull(status.ExecutablePath);
     }
 
@@ -117,12 +118,12 @@ public class OllamaProviderModelTests
     }
 
     [TestMethod]
-    public async Task ListModels_maps_all_metadata()
+    public async Task ListModels_of_existing_server_maps_details_from_v1_models()
     {
-        var handler = FakeHandler.OllamaWith(r => r.RequestUri!.AbsolutePath == "/api/tags"
+        var handler = FakeHandler.OllamaWith(r => r.RequestUri!.AbsolutePath == "/v1/models"
             ? FakeHandler.Json("""
-                {"models":[{"name":"llama3.2:latest","size":2019393189,"modified_at":"2025-01-02T03:04:05Z",
-                  "digest":"abc","details":{"family":"llama","parameter_size":"3.2B","quantization_level":"Q4_K_M"}}]}
+                {"object":"list","data":[{"id":"llama3.2:latest","object":"model",
+                  "details":{"family":"llama","parameter_size":"3.2B","quantization_level":"Q4_K_M"}}]}
                 """)
             : null);
         using var provider = Provider(handler);
@@ -131,12 +132,11 @@ public class OllamaProviderModelTests
 
         var model = models.Single();
         Assert.AreEqual("llama3.2:latest", model.Name);
-        Assert.AreEqual(2019393189L, model.SizeBytes);
-        Assert.AreEqual("abc", model.Digest);
         Assert.AreEqual("llama", model.Family);
         Assert.AreEqual("3.2B", model.ParameterSize);
         Assert.AreEqual("Q4_K_M", model.Quantization);
-        Assert.AreEqual(new DateTimeOffset(2025, 1, 2, 3, 4, 5, TimeSpan.Zero), model.ModifiedAt);
+        CollectionAssert.Contains(handler.Requests, "GET /v1/models");
+        CollectionAssert.DoesNotContain(handler.Requests, "GET /api/tags");
     }
 
     [TestMethod]
@@ -152,14 +152,14 @@ public class OllamaProviderModelTests
     [TestMethod]
     public async Task ListModels_tolerates_missing_details()
     {
-        using var provider = Provider(FakeHandler.OllamaWith(_ => FakeHandler.Json("""{"models":[{"name":"tiny","size":1}]}""")));
+        using var provider = Provider(FakeHandler.OllamaWith(_ => FakeHandler.Json("""{"data":[{"id":"tiny"}]}""")));
 
         var model = (await provider.ListModelsAsync()).Single();
 
         Assert.AreEqual("tiny", model.Name);
         Assert.IsNull(model.Family);
         Assert.IsNull(model.ParameterSize);
-        Assert.IsNull(model.ModifiedAt);
+        Assert.IsNull(model.Quantization);
     }
 
     [TestMethod]

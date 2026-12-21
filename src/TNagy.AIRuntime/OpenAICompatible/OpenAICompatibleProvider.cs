@@ -30,6 +30,12 @@ public sealed class OpenAICompatibleOptions
 
     public string? ApiKey { get; }
 
+    /// <summary>
+    /// Supplies the bearer key for each request, for example from a secret store or an environment variable read at
+    /// call time. Takes precedence over <see cref="ApiKey"/>. The key is never stored or logged by this library.
+    /// </summary>
+    public Func<CancellationToken, ValueTask<string?>>? ApiKeyProvider { get; set; }
+
     /// <summary>Timeout for the status and model list requests.</summary>
     public TimeSpan ProbeTimeout { get; set; } = TimeSpan.FromSeconds(3);
 }
@@ -40,10 +46,14 @@ public sealed class OpenAICompatibleOptions
 /// </summary>
 public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
 {
+    private const int MaxErrorDetailLength = 300;
+
     private readonly OpenAICompatibleOptions _options;
     private readonly HttpClient _http;
     private readonly bool _ownsHttpClient;
 
+    /// <param name="options">Endpoint, key and timeouts.</param>
+    /// <param name="httpClient">HTTP client for the model list and the chat and embedding requests. Null creates one owned by this provider.</param>
     public OpenAICompatibleProvider(OpenAICompatibleOptions options, HttpClient? httpClient = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -57,13 +67,13 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
 
     public async Task<ProviderStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
-        var reachable = await TryListModelIdsAsync(cancellationToken) is not null;
+        var reachable = await TryListModelsAsync(cancellationToken) is not null;
         return new ProviderStatus(Id, IsInstalled: true, ExecutablePath: null, IsRunning: reachable, Version: null, Endpoint: _options.Endpoint);
     }
 
     public async Task<InstallResult> InstallAsync(CancellationToken cancellationToken = default)
     {
-        if (await TryListModelIdsAsync(cancellationToken) is not null)
+        if (await TryListModelsAsync(cancellationToken) is not null)
         {
             return new InstallResult(true, null, $"{DisplayName} is reachable at {_options.Endpoint}.", null);
         }
@@ -74,7 +84,7 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        if (await TryListModelIdsAsync(cancellationToken) is null)
+        if (await TryListModelsAsync(cancellationToken) is null)
         {
             throw new ProviderUnavailableException($"{DisplayName} is not reachable at {_options.Endpoint}.");
         }
@@ -82,8 +92,8 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
 
     public async Task<IReadOnlyList<LocalModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
-        var ids = await TryListModelIdsAsync(cancellationToken, throwOnFailure: true);
-        return ids!.Select(id => new LocalModelInfo(id, 0, null, null, null, null, null)).ToList();
+        var models = await TryListModelsAsync(cancellationToken, throwOnFailure: true);
+        return models!;
     }
 
     public IAsyncEnumerable<PullProgress> PullModelAsync(string model, CancellationToken cancellationToken = default) =>
@@ -92,16 +102,20 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
     public Task DeleteModelAsync(string model, CancellationToken cancellationToken = default) =>
         Task.FromException(new LocalAIException($"{DisplayName} does not support deleting models through this library."));
 
-    public IChatClient CreateChatClient(string model)
+    public IChatClient CreateChatClient(string model, ChatClientOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        return OpenAICompatibleClients.CreateChatClient(_options.Endpoint, _options.ApiKey, model);
+        var maxRetries = ChatClientPipeline.ResolveMaxRetries(options, _options.Endpoint);
+        var inner = OpenAICompatibleClients.CreateChatClient(
+            _options.Endpoint, _options.ApiKey, model, _http, maxRetries, _options.ApiKeyProvider);
+        return ChatClientPipeline.Decorate(inner, options, fallbackByDefault: false);
     }
 
     public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(string model)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        return OpenAICompatibleClients.CreateEmbeddingGenerator(_options.Endpoint, _options.ApiKey, model);
+        return OpenAICompatibleClients.CreateEmbeddingGenerator(
+            _options.Endpoint, _options.ApiKey, model, _http, ChatClientPipeline.ResolveMaxRetries(null, _options.Endpoint), _options.ApiKeyProvider);
     }
 
     public void Dispose()
@@ -112,8 +126,11 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
         }
     }
 
-    /// <summary>Calls GET {endpoint}/models. Returns null when the server is unreachable.</summary>
-    private async Task<List<string>?> TryListModelIdsAsync(CancellationToken cancellationToken, bool throwOnFailure = false)
+    /// <summary>
+    /// Calls GET {endpoint}/models. Returns null when the server is unreachable. Ollama adds a "details" object to each entry
+    /// (family, parameter size, quantization); other servers leave it out, and then the fields stay null.
+    /// </summary>
+    private async Task<List<LocalModelInfo>?> TryListModelsAsync(CancellationToken cancellationToken, bool throwOnFailure = false)
     {
         try
         {
@@ -121,31 +138,35 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
             timeout.CancelAfter(_options.ProbeTimeout);
 
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(OpenAICompatibleClients.NormalizeBase(_options.Endpoint), "models"));
-            if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+            var key = await OpenAICompatibleClients.ResolveKeyAsync(_options.ApiKey, _options.ApiKeyProvider, timeout.Token);
+            if (!string.IsNullOrWhiteSpace(key))
             {
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.ApiKey);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
             }
 
             using var response = await _http.SendAsync(request, timeout.Token);
+            var body = await response.Content.ReadAsStringAsync(timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
-                return ThrowOrNull(throwOnFailure, $"{DisplayName} returned HTTP {(int)response.StatusCode} for the model list.");
+                var detail = ErrorDetail(body);
+                return ThrowOrNull(throwOnFailure,
+                    $"{DisplayName} returned HTTP {(int)response.StatusCode} for the model list" + (detail is null ? "." : $": {detail}"));
             }
 
-            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
-            var ids = new List<string>();
+            using var document = JsonDocument.Parse(body);
+            var models = new List<LocalModelInfo>();
             if (document.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in data.EnumerateArray())
                 {
                     if (item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
                     {
-                        ids.Add(id.GetString()!);
+                        models.Add(ReadModel(id.GetString()!, item));
                     }
                 }
             }
 
-            return ids;
+            return models;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
@@ -153,7 +174,56 @@ public sealed class OpenAICompatibleProvider : ILocalModelProvider, IDisposable
         }
     }
 
-    private static List<string>? ThrowOrNull(bool throwOnFailure, string message)
+    private static LocalModelInfo ReadModel(string id, JsonElement item)
+    {
+        string? family = null, parameterSize = null, quantization = null;
+        if (item.TryGetProperty("details", out var details) && details.ValueKind == JsonValueKind.Object)
+        {
+            family = ReadString(details, "family");
+            parameterSize = ReadString(details, "parameter_size");
+            quantization = ReadString(details, "quantization_level");
+        }
+
+        return new LocalModelInfo(id, 0, null, null, family, parameterSize, quantization);
+    }
+
+    private static string? ReadString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>
+    /// The message of an error body: Ollama's {"error":"..."} or the OpenAI form {"error":{"message":"..."}}. Other bodies are
+    /// used as they are, cut short so that an HTML error page does not end up in the exception message.
+    /// </summary>
+    private static string? ErrorDetail(string body)
+    {
+        string? message;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (!document.RootElement.TryGetProperty("error", out var error))
+            {
+                message = body;
+            }
+            else
+            {
+                message = error.ValueKind == JsonValueKind.String ? error.GetString() : ReadString(error, "message");
+            }
+        }
+        catch (JsonException)
+        {
+            message = body;
+        }
+
+        message = message?.Trim();
+        if (string.IsNullOrEmpty(message))
+        {
+            return null;
+        }
+
+        return message.Length <= MaxErrorDetailLength ? message : message[..MaxErrorDetailLength] + "...";
+    }
+
+    private static List<LocalModelInfo>? ThrowOrNull(bool throwOnFailure, string message)
     {
         if (throwOnFailure)
         {

@@ -390,14 +390,18 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     /// Returns a chat client for a model. Each request is routed to the server of that model; the server is started when it is
     /// not running and <see cref="LlamaCppOptions.AutoStartServer"/> is true.
     /// </summary>
-    public IChatClient CreateChatClient(string model)
+    public IChatClient CreateChatClient(string model, ChatClientOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         return new ManagedChatClient(
             async ct =>
             {
                 var endpoint = await EnsureForRequestAsync(model, ct);
-                return _chatClients.GetOrAdd(Key(endpoint, model), _ => OpenAICompatibleClients.CreateChatClient(OpenAIBase(endpoint), apiKey: null, model));
+                var maxRetries = ChatClientPipeline.ResolveMaxRetries(options, endpoint);
+                var inner = _chatClients.GetOrAdd(
+                    Key(endpoint, model, maxRetries),
+                    _ => OpenAICompatibleClients.CreateChatClient(OpenAIBase(endpoint), apiKey: null, model, maxRetries: maxRetries));
+                return ChatClientPipeline.Decorate(inner, options, fallbackByDefault: false);
             },
             _idle);
     }
@@ -715,6 +719,8 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     }
 
     private static string Key(Uri endpoint, string model) => endpoint + "|" + model;
+
+    private static string Key(Uri endpoint, string model, int? maxRetries) => Key(endpoint, model) + "|" + maxRetries;
 
     /// <summary>Base address of a server's OpenAI-compatible API, for example http://127.0.0.1:8081/v1/.</summary>
     private static Uri OpenAIBase(Uri endpoint) => new(endpoint, "v1/");

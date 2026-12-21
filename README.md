@@ -3,7 +3,7 @@
 A .NET 11 library to install, run, manage and use local AI models. Model access goes through
 [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) (`IChatClient`, `IEmbeddingGenerator`).
 
-- **Ollama** (Linux, Windows, macOS): installs it with winget, apt or Homebrew, starts `ollama serve`, manages models, serves chat and embeddings.
+- **Ollama** (Linux, Windows, macOS): installs it with winget, apt or Homebrew, starts `ollama serve`, manages models, serves chat and embeddings. An Ollama server that is already running (installed by hand or as a service) is used as it is.
 - **llama.cpp** (Linux, Windows, macOS): installs or locates `llama-server`, downloads GGUF files, and runs one server per loaded model, so several models run at once.
 - **OpenAI-compatible endpoints** (LM Studio, vLLM, any `/v1` server): a mutable endpoint manager lets you add, change and remove endpoints at runtime.
 - **Model lifecycle**: load and unload models, list what is loaded with memory use, check disk space before downloads, stop servers when idle, restart servers.
@@ -33,6 +33,16 @@ await foreach (var p in ollama.PullModelAsync("llama3.2"))              // downl
 IChatClient chat = ollama.CreateChatClient("llama3.2");
 Console.WriteLine((await chat.GetResponseAsync("Say hello in one sentence.")).Text);
 ```
+
+### Existing Ollama installations
+
+`GetStatusAsync` reports an Ollama server that answers at the endpoint as installed, even when its program is not where the locator looks. `IsExternal` is true when this library did not start that server. For such a server:
+
+- `EnsureReadyAsync` does not run a package manager. `InstallAsync` succeeds and says the server is used as it is.
+- Model lists come from the OpenAI-compatible `/v1/models` endpoint. Ollama adds `details` (family, parameter size, quantization) to those entries, and they are kept.
+- Chat and embeddings go through `/v1`.
+- Download, delete, load, unload and loaded-model listing still use Ollama's native API, because the OpenAI-compatible API has no equivalent.
+- `StopAsync` and `RestartAsync` leave the server alone, as before.
 
 ### Model lifecycle
 
@@ -100,6 +110,38 @@ var provider = runtime.GetProvider("vllm");   // look it up again after an updat
 ```
 
 Ids must be unique across the endpoints and the built-in providers. `Update` replaces the provider, so callers that hold the old one keep the old endpoint. The manager keeps endpoints in memory; save them yourself if you need them after a restart.
+
+**Keys.** `ApiKey` is sent as a bearer key on the model list and on chat and embedding requests. To read the key at call time instead, for example from a secret store, set `ApiKeyProvider`. It is called before every request, takes precedence over `ApiKey`, and is never stored or logged:
+
+```csharp
+var openAI = new OpenAICompatibleOptions("openai", "OpenAI", new Uri("https://api.openai.com/v1/"))
+{
+    ApiKeyProvider = async ct => await secrets.GetAsync("openai-key", ct),
+};
+runtime.OpenAIEndpoints.Add(openAI);
+
+// or, at build time, with a fixed key:
+var runtime = LocalAIRuntime.CreateBuilder().AddOpenAI(apiKey).Build();
+```
+
+### Chat clients and their options
+
+`CreateChatClient(model, options)` takes a `ChatClientOptions`. Every member is optional; null uses the provider's default:
+
+```csharp
+var chat = ollama.CreateChatClient("qwen3:8b", new ChatClientOptions
+{
+    ReasoningEffort = ReasoningEffort.None,        // do not spend time on chain-of-thought
+    MaxRetries = 0,                                // default: none for loopback servers, the SDK default otherwise
+    RetryWithoutToolsOnServerError = true,         // default: true for Ollama, false otherwise
+});
+```
+
+- **Reasoning effort** is sent as the request's reasoning effort. A `ChatOptions.Reasoning` set on one request wins.
+- **Retries** on a loopback server default to none: a model that is still loading answers with an error at once, and the fallback below needs that first answer.
+- **Fallback without tools.** Ollama refuses some requests with HTTP 500 (a model template that cannot render tool definitions) or 400 (the tool definitions exceed the context length, which the OpenAI-compatible endpoint cannot raise per request). With the fallback on, a request with tools that gets 400 or 500 is sent again without tools, so the answer still comes, without tool calling. The streaming path gets the same fallback.
+
+The library does not run tool calls. The clients are plain `IChatClient`s without function invocation, so the application handles tool calls.
 
 ### Stop if idle
 

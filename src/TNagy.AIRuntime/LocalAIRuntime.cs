@@ -155,6 +155,15 @@ public sealed class LocalAIRuntimeBuilder
         return AddOpenAIEndpoint(new OpenAICompatibleOptions(id, displayName, endpoint, apiKey));
     }
 
+    /// <summary>
+    /// Adds OpenAI itself, at https://api.openai.com/v1/, with its key. To read the key at call time instead (from a secret store, say),
+    /// use <see cref="AddOpenAIEndpoint"/> with <see cref="OpenAICompatibleOptions.ApiKeyProvider"/>.
+    /// </summary>
+    public LocalAIRuntimeBuilder AddOpenAI(string? apiKey = null)
+    {
+        return AddOpenAIEndpoint(new OpenAICompatibleOptions("openai", "OpenAI", new Uri("https://api.openai.com/v1/"), apiKey));
+    }
+
     /// <summary>Adds an OpenAI-compatible endpoint. More can be added and changed on the runtime later through <see cref="LocalAIRuntime.OpenAIEndpoints"/>.</summary>
     public LocalAIRuntimeBuilder AddOpenAIEndpoint(OpenAICompatibleOptions options)
     {

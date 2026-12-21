@@ -33,8 +33,11 @@ public interface ILocalModelProvider
     /// <summary>Removes a model from local storage.</summary>
     Task DeleteModelAsync(string model, CancellationToken cancellationToken = default);
 
-    /// <summary>Creates a chat client for a model. Use it for chat completions, streaming and tool calling.</summary>
-    IChatClient CreateChatClient(string model);
+    /// <summary>
+    /// Creates a chat client for a model, for chat completions and streaming. Tool calls are not run by the client: the
+    /// application handles them. <paramref name="options"/> sets the reasoning effort, the retries and the fallback without tools.
+    /// </summary>
+    IChatClient CreateChatClient(string model, ChatClientOptions? options = null);
 
     /// <summary>Creates an embedding generator for a model.</summary>
     IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(string model);
