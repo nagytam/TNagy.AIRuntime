@@ -40,7 +40,7 @@ jobs:
         run: dotnet restore src/TNagy.AIRuntime/TNagy.AIRuntime.csproj
 
       - name: Pack
-        run: dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-restore -o ./nupkg
+        run: dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-restore -o ./nupkg -p:Version=0.0.0.${{ github.event.workflow_run.run_number }}
 
       - name: Get short-lived NuGet API key via trusted publishing
         id: login
