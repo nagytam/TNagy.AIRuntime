@@ -5,7 +5,27 @@ A .NET 11 library to install, run, manage and use local AI models. Model access 
 
 - **Ollama** (Linux, Windows, macOS): installs it with winget, apt or Homebrew, starts `ollama serve`, manages models, serves chat and embeddings. An Ollama server that is already running (installed by hand or as a service) is used as it is.
 - **llama.cpp** (Linux, Windows, macOS): installs or locates `llama-server`, downloads GGUF files, and runs one server per loaded model, so several models run at once.
+- **llamafile** (Windows, Linux, macOS): downloads the pinned llamafile release and serves GGUF models through the same server code as llama.cpp.
+- **mlx-lm** (macOS, Apple silicon only): installs mlx-lm into its own Python virtual environment, downloads Hugging Face models and runs one model at a time.
+- **Docker Model Runner** (Docker Desktop and Docker Engine): uses `docker model` to pull and remove models; chat and embeddings go through its OpenAI-compatible API.
 - **OpenAI-compatible endpoints** (LM Studio, vLLM, any `/v1` server): a mutable endpoint manager lets you add, change and remove endpoints at runtime.
+
+## Hardware requirements
+
+These are general guidance, not tested limits. Each provider runs whatever backend its server was built with, so check the server's own documentation for the exact GPU and driver versions.
+
+| Provider | CPU | GPU | NPU | TPU |
+|---|---|---|---|---|
+| Ollama | x86-64 with AVX2, or ARM64. Runs without a GPU, but slowly | NVIDIA (CUDA), AMD (ROCm on Linux, Vulkan on Windows), Apple Metal on Apple silicon | Not used | Not used |
+| llama.cpp | x86-64 with AVX2, or ARM64. Runs without a GPU | Optional: CUDA (NVIDIA), Vulkan, ROCm/HIP (AMD), Metal (Apple silicon), SYCL (Intel), chosen when `llama-server` is built | Not used by the standard builds | Not used |
+| llamafile | x86-64 with AVX2, or ARM64. Runs without a GPU | Optional: CUDA (NVIDIA), Metal (Apple silicon), ROCm (AMD on Linux), set with `-ngl` | Not used | Not used |
+| mlx-lm | Apple silicon only (M1 or later). Intel Macs are not supported | Required for good speed: the Metal GPU, with unified memory shared with the CPU | Not used. MLX runs on the GPU, not the Neural Engine | Not used |
+| Docker Model Runner | Any x86-64 or ARM64 host that runs Docker | Optional: NVIDIA via the container GPU support on Windows and Linux, Metal on macOS, depending on Docker's runner build | Not used | Not used |
+| OpenAI-compatible endpoints | Depends on the server | Depends on the server (LM Studio: CUDA, Vulkan, Metal; vLLM: NVIDIA or AMD) | Depends on the server | vLLM can use TPUs through its TPU backend; the others do not |
+
+**Memory.** A model needs its file size in RAM or GPU memory, plus room for the context cache. A 4-bit 7-8B model is about 4-5 GB; allow at least 8 GB of free memory for it. `GetMemoryInfoAsync` reports available system memory on Linux only.
+
+## Usage
 - **Model lifecycle**: load and unload models, list what is loaded with memory use, check disk space before downloads, stop servers when idle, restart servers.
 - **Logging**: every provider reports through `ILogger`.
 - **Extension point**: implement `ILocalModelProvider` for another platform.
@@ -24,6 +44,9 @@ using var runtime = LocalAIRuntime.CreateBuilder()
     .AddOllama(o => o.StopIfIdleAfter = TimeSpan.FromMinutes(10))
     .AddLlamaCpp(o => o.ModelsDirectory = @"D:\models")
     .AddOpenAICompatible("lmstudio", "LM Studio", new Uri("http://localhost:1234/v1"))
+    .AddLlamafile()
+    .AddMlxLm()
+    .AddDockerModelRunner()
     .Build();
 
 var ollama = await runtime.EnsureReadyAsync("ollama");                  // install (if missing) + start
