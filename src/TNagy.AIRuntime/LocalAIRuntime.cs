@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging;
+using TNagy.AIRuntime.DockerModelRunner;
+using TNagy.AIRuntime.Llamafile;
 using TNagy.AIRuntime.LlamaCpp;
+using TNagy.AIRuntime.MlxLm;
 using TNagy.AIRuntime.Ollama;
 using TNagy.AIRuntime.OpenAICompatible;
 
@@ -146,6 +149,33 @@ public sealed class LocalAIRuntimeBuilder
         var options = new LlamaCppOptions();
         configure?.Invoke(options);
         _providers.Add(factory => new LlamaCppProvider(options, logger: options.Logger ?? factory?.CreateLogger<LlamaCppProvider>()));
+        return this;
+    }
+
+    /// <summary>Adds llamafile (a single executable that serves GGUF models), with optional configuration.</summary>
+    public LocalAIRuntimeBuilder AddLlamafile(Action<LlamafileOptions>? configure = null)
+    {
+        var options = new LlamafileOptions();
+        configure?.Invoke(options);
+        _providers.Add(factory => new LlamafileProvider(options, logger: options.Logger ?? factory?.CreateLogger<LlamafileProvider>()));
+        return this;
+    }
+
+    /// <summary>Adds mlx-lm, which runs MLX models on Apple silicon Macs, with optional configuration.</summary>
+    public LocalAIRuntimeBuilder AddMlxLm(Action<MlxLmOptions>? configure = null)
+    {
+        var options = new MlxLmOptions();
+        configure?.Invoke(options);
+        _providers.Add(factory => new MlxLmProvider(options, logger: options.Logger ?? factory?.CreateLogger<MlxLmProvider>()));
+        return this;
+    }
+
+    /// <summary>Adds Docker Model Runner (Docker Desktop and Docker Engine), with optional configuration.</summary>
+    public LocalAIRuntimeBuilder AddDockerModelRunner(Action<DockerModelRunnerOptions>? configure = null)
+    {
+        var options = new DockerModelRunnerOptions();
+        configure?.Invoke(options);
+        _providers.Add(factory => new DockerModelRunnerProvider(options, logger: options.Logger ?? factory?.CreateLogger<DockerModelRunnerProvider>()));
         return this;
     }
 
