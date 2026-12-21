@@ -5,7 +5,7 @@ name: Publish NuGet
 #
 # Authentication uses NuGet trusted publishing (OIDC): no API key is stored in
 # GitHub. The nuget.org trusted publishing policy must match this repository,
-# this workflow file (publish-nuget.yml) and the "nuget" environment.
+# this workflow file (publish-nuget.yml) and the "production" environment.
 on:
   workflow_run:
     workflows: [Build]
@@ -21,7 +21,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
-    environment: nuget
+    environment: production
     permissions:
       contents: read
       id-token: write   # required to request the GitHub OIDC token
