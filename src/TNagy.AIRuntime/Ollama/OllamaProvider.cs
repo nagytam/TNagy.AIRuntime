@@ -1,16 +1,19 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TNagy.AIRuntime.Internal;
 
 namespace TNagy.AIRuntime.Ollama;
 
 /// <summary>
 /// Local model provider for Ollama. Works on Linux, Windows and macOS: it locates or installs the
-/// executable, starts "ollama serve" when needed, manages models over the native API, and serves chat and
-/// embeddings through Ollama's OpenAI-compatible /v1 endpoint via Microsoft.Extensions.AI.
+/// executable (winget, apt or Homebrew), starts "ollama serve" when needed, manages models and loaded models over the native API,
+/// and serves chat and embeddings through Ollama's OpenAI-compatible /v1 endpoint via Microsoft.Extensions.AI.
 /// </summary>
-public sealed class OllamaProvider : ILocalModelProvider, IDisposable
+public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisposable
 {
     public const string ProviderId = "ollama";
 
@@ -19,21 +22,32 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
     private readonly HttpClient _http;
     private readonly bool _ownsHttpClient;
     private readonly OllamaApiClient _api;
+    private readonly ILogger _logger;
+    private readonly IdleMonitor? _idle;
     private readonly SemaphoreSlim _startLock = new(1, 1);
-    private OllamaServerProcess? _serverProcess;
+    private ServerProcess? _serverProcess;
     private bool _disposed;
 
     /// <param name="options">Provider options. Null uses defaults.</param>
     /// <param name="processRunner">Runs package manager commands. Null uses a system process runner.</param>
     /// <param name="httpClient">HTTP client. Its timeout should be infinite because model pulls stream for a long time. Null creates one.</param>
-    public OllamaProvider(OllamaOptions? options = null, IProcessRunner? processRunner = null, HttpClient? httpClient = null)
+    /// <param name="logger">Logger. Null uses <see cref="ManagedServerOptions.Logger"/>, then nothing is logged.</param>
+    public OllamaProvider(OllamaOptions? options = null, IProcessRunner? processRunner = null, HttpClient? httpClient = null, ILogger? logger = null)
     {
         _options = options ?? new OllamaOptions();
         _packageManagers = _options.PackageManagers ?? DefaultPackageManagers.Create(processRunner);
         _ownsHttpClient = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         _api = new OllamaApiClient(_http, _options.Endpoint);
+        _logger = logger ?? _options.Logger ?? NullLogger.Instance;
+        if (_options.StopIfIdleAfter is { } idleAfter)
+        {
+            _idle = new IdleMonitor(idleAfter, StopIfIdleAsync, _logger);
+        }
     }
+
+    /// <summary>Reports free space of the model directory. Replaced in tests.</summary>
+    internal Func<string, StorageInfo> StorageProbe { get; set; } = DiskSpace.Query;
 
     public string Id => ProviderId;
 
@@ -56,55 +70,14 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
             return new InstallResult(true, null, "Ollama is already installed.", existing);
         }
 
-        var attempts = new List<string>();
-        foreach (var manager in _packageManagers)
-        {
-            if (!manager.IsSupportedOnCurrentPlatform)
-            {
-                continue;
-            }
-
-            if (!_options.PackageIds.TryGetValue(manager.Name, out var packageId))
-            {
-                continue;
-            }
-
-            if (!await manager.IsAvailableAsync(cancellationToken))
-            {
-                attempts.Add($"{manager.Name} is not available");
-                continue;
-            }
-
-            ProcessResult result;
-            try
-            {
-                result = await manager.InstallAsync(packageId, cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                attempts.Add($"{manager.Name} failed to start: {ex.Message}");
-                continue;
-            }
-
-            if (!result.Succeeded)
-            {
-                attempts.Add($"{manager.Name} exited with code {result.ExitCode}: {Shorten(result.StandardError, result.StandardOutput)}");
-                continue;
-            }
-
-            var installed = OllamaLocator.Find(_options);
-            if (installed is not null)
-            {
-                return new InstallResult(true, manager.Name, $"Installed Ollama with {manager.Name} ({packageId}).", installed);
-            }
-
-            attempts.Add($"{manager.Name} reported success but ollama was not found; open a new terminal or set OllamaOptions.ExecutablePath");
-        }
-
-        var message = attempts.Count == 0
-            ? $"No supported package manager is available on {PlatformInfo.OperatingSystemName}. Install winget (Windows) or Homebrew (macOS/Linux), or install Ollama manually from https://ollama.com/download."
-            : "Could not install Ollama: " + string.Join("; ", attempts);
-        return new InstallResult(false, null, message, null);
+        return await PackageInstallation.InstallAsync(
+            DisplayName,
+            () => OllamaLocator.Find(_options),
+            _packageManagers,
+            _options.PackageIds,
+            "Install it with winget (Windows), apt (Debian and Ubuntu) or Homebrew (macOS and Linux), or install Ollama manually from https://ollama.com/download.",
+            _logger,
+            cancellationToken);
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -127,42 +100,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
                 return;
             }
 
-            if (_serverProcess is null || _serverProcess.HasExited)
-            {
-                var executable = OllamaLocator.Find(_options)
-                    ?? throw new ProviderNotInstalledException("Ollama is not installed. Call InstallAsync first.");
-
-                try
-                {
-                    _serverProcess?.Dispose();
-                    _serverProcess = OllamaServerProcess.Start(executable, _options.Endpoint, _options.ServerEnvironment);
-                }
-                catch (Win32Exception ex)
-                {
-                    throw new ProviderUnavailableException($"Could not start '{executable}': {ex.Message}", ex);
-                }
-            }
-
-            var deadline = DateTimeOffset.UtcNow + _options.StartupTimeout;
-            while (DateTimeOffset.UtcNow < deadline)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (await _api.TryGetVersionAsync(cancellationToken) is not null)
-                {
-                    return;
-                }
-
-                if (_serverProcess.HasExited)
-                {
-                    throw new ProviderUnavailableException(
-                        $"'ollama serve' exited with code {_serverProcess.ExitCodeOrUnknown}. Output: {_serverProcess.RecentOutput}");
-                }
-
-                await Task.Delay(250, cancellationToken);
-            }
-
-            throw new ProviderUnavailableException($"'ollama serve' did not respond at {_options.Endpoint} within {_options.StartupTimeout}.");
+            await LaunchLocked(cancellationToken);
         }
         finally
         {
@@ -186,13 +124,19 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
             .ToList();
     }
 
+    /// <summary>
+    /// Downloads a model. Before the layers download, the free space of the model directory is checked against the size of
+    /// each layer; when it does not fit, the pull stops with <see cref="InsufficientDiskSpaceException"/>.
+    /// </summary>
     public async IAsyncEnumerable<PullProgress> PullModelAsync(
         string model,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        using var activity = _idle?.Begin();
         await EnsureServerAsync(cancellationToken);
 
+        var modelsDirectory = ResolveModelsDirectory();
         var request = new OllamaPullRequest { Model = model, Stream = true };
         await foreach (var line in _api.PostStreamAsync(
                            "api/pull", request,
@@ -203,6 +147,11 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
             if (!string.IsNullOrEmpty(line.Error))
             {
                 throw new LocalAIException($"Pulling '{model}' failed: {line.Error}");
+            }
+
+            if (line.Total is { } total and > 0)
+            {
+                DiskSpace.Require(StorageProbe(modelsDirectory), total - (line.Completed ?? 0));
             }
 
             yield return new PullProgress(line.Status ?? string.Empty, line.Total, line.Completed);
@@ -216,21 +165,128 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
         await _api.DeleteAsync("api/delete", new OllamaModelRequest { Model = model }, OllamaJsonContext.Default.OllamaModelRequest, cancellationToken);
     }
 
+    /// <summary>Lists the models Ollama holds in memory (GET api/ps). Does not start the server.</summary>
+    public async Task<IReadOnlyList<LoadedModelInfo>> ListLoadedModelsAsync(CancellationToken cancellationToken = default)
+    {
+        if (await _api.TryGetVersionAsync(cancellationToken) is null)
+        {
+            return [];
+        }
+
+        var running = await _api.GetRunningModelsAsync(cancellationToken);
+        return running
+            .Select(m => new LoadedModelInfo(m.Name, m.Size, m.SizeVram, m.ExpiresAt, SystemMemoryBytes: Math.Max(0, m.Size - m.SizeVram)))
+            .ToList();
+    }
+
+    /// <summary>Loads a model into memory with an empty generate request. Starts the server when needed.</summary>
+    public async Task LoadModelAsync(string model, TimeSpan? keepAlive = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        using var activity = _idle?.Begin();
+        await EnsureServerAsync(cancellationToken);
+
+        var request = new OllamaGenerateRequest
+        {
+            Model = model,
+            KeepAlive = keepAlive is { } span ? span.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) : null,
+        };
+        await SendGenerateAsync(request, $"Loading '{model}'", cancellationToken);
+        _logger.LogInformation("Loaded model {Model}", model);
+    }
+
+    /// <summary>Unloads a model from memory (keep_alive 0). Does nothing when the server is not running.</summary>
+    public async Task UnloadModelAsync(string model, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+        if (await _api.TryGetVersionAsync(cancellationToken) is null)
+        {
+            return;
+        }
+
+        var request = new OllamaGenerateRequest { Model = model, KeepAlive = "0" };
+        await SendGenerateAsync(request, $"Unloading '{model}'", cancellationToken);
+        _logger.LogInformation("Unloaded model {Model}", model);
+    }
+
+    /// <summary>Free and total space of the directory that holds Ollama models.</summary>
+    public Task<StorageInfo> GetStorageInfoAsync(CancellationToken cancellationToken = default)
+    {
+        var directory = ResolveModelsDirectory();
+        var (models, partial) = DiskSpace.MeasureDirectory(directory);
+        return Task.FromResult(StorageProbe(directory) with { ModelBytes = models, PartialDownloadBytes = partial });
+    }
+
+    /// <summary>System memory total and availability. Ollama loads models into system memory and GPU memory; see <see cref="ListLoadedModelsAsync"/>.</summary>
+    public Task<SystemMemoryInfo> GetMemoryInfoAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(SystemMemory.Query());
+
+    /// <summary>Stops the "ollama serve" process this provider started. A server started elsewhere is left alone.</summary>
+    public async Task<bool> StopAsync(CancellationToken cancellationToken = default)
+    {
+        await _startLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_serverProcess is not { HasExited: false })
+            {
+                return false;
+            }
+
+            StopOwnedServer("stopped on request");
+            return true;
+        }
+        finally
+        {
+            _startLock.Release();
+        }
+    }
+
     /// <summary>
-    /// Returns an <see cref="IChatClient"/> for the model. This call does not start the server; call
-    /// <see cref="StartAsync"/> or <see cref="LocalAIRuntime.EnsureReadyAsync"/> first.
+    /// Restarts the server this provider started, or starts it when it is not running. Throws when Ollama is running
+    /// but was started outside this library.
+    /// </summary>
+    public async Task RestartAsync(CancellationToken cancellationToken = default)
+    {
+        await _startLock.WaitAsync(cancellationToken);
+        try
+        {
+            var owned = _serverProcess is { HasExited: false };
+            if (!owned && await _api.TryGetVersionAsync(cancellationToken) is not null)
+            {
+                throw new ProviderUnavailableException(
+                    $"Ollama at {_options.Endpoint} was not started by this library, so it cannot be restarted here. Restart it yourself.");
+            }
+
+            if (owned)
+            {
+                StopOwnedServer("restart");
+            }
+        }
+        finally
+        {
+            _startLock.Release();
+        }
+
+        await StartAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns an <see cref="IChatClient"/> for the model. Before each request the client starts the server when
+    /// <see cref="OllamaOptions.AutoStartServer"/> is set, and it counts requests for <see cref="OllamaOptions.StopIfIdleAfter"/>.
     /// </summary>
     public IChatClient CreateChatClient(string model)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        return OpenAICompatibleClients.CreateChatClient(OpenAIBase(), apiKey: null, model);
+        var inner = OpenAICompatibleClients.CreateChatClient(OpenAIBase(), apiKey: null, model);
+        return new ManagedChatClient(async ct => { await EnsureServerAsync(ct); return inner; }, _idle);
     }
 
     /// <inheritdoc />
     public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(string model)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        return OpenAICompatibleClients.CreateEmbeddingGenerator(OpenAIBase(), apiKey: null, model);
+        var inner = OpenAICompatibleClients.CreateEmbeddingGenerator(OpenAIBase(), apiKey: null, model);
+        return new ManagedEmbeddingGenerator(async ct => { await EnsureServerAsync(ct); return inner; }, _idle);
     }
 
     public void Dispose()
@@ -246,12 +302,129 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
             _serverProcess?.Stop();
         }
 
+        _idle?.Dispose();
         _serverProcess?.Dispose();
         _startLock.Dispose();
         if (_ownsHttpClient)
         {
             _http.Dispose();
         }
+    }
+
+    /// <summary>Starts "ollama serve" and waits until it answers. Requires <see cref="_startLock"/> to be held.</summary>
+    private async Task LaunchLocked(CancellationToken cancellationToken)
+    {
+        if (_serverProcess is null || _serverProcess.HasExited)
+        {
+            var executable = OllamaLocator.Find(_options)
+                ?? throw new ProviderNotInstalledException("Ollama is not installed. Call InstallAsync first.");
+
+            var environment = new Dictionary<string, string>(_options.ServerEnvironment)
+            {
+                ["OLLAMA_HOST"] = $"{_options.Endpoint.Host}:{_options.Endpoint.Port}",
+            };
+            if (_options.ModelsDirectory is { } modelsDirectory)
+            {
+                environment["OLLAMA_MODELS"] = modelsDirectory;
+            }
+
+            try
+            {
+                _serverProcess?.Dispose();
+                _serverProcess = ServerProcess.Start(executable, ["serve"], environment);
+            }
+            catch (Win32Exception ex)
+            {
+                throw new ProviderUnavailableException($"Could not start '{executable}': {ex.Message}", ex);
+            }
+
+            _logger.LogInformation("Started ollama serve at {Endpoint} using {Executable}", _options.Endpoint, executable);
+            _idle?.Arm();
+        }
+
+        var server = _serverProcess;
+        var deadline = DateTimeOffset.UtcNow + _options.StartupTimeout;
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await _api.TryGetVersionAsync(cancellationToken) is not null)
+            {
+                return;
+            }
+
+            if (server.HasExited)
+            {
+                throw new ProviderUnavailableException(
+                    $"'ollama serve' exited with code {server.ExitCodeOrUnknown}. Output: {server.RecentOutput}");
+            }
+
+            await Task.Delay(250, cancellationToken);
+        }
+
+        StopOwnedServer("did not respond during startup");
+        throw new ProviderUnavailableException($"'ollama serve' did not respond at {_options.Endpoint} within {_options.StartupTimeout}.");
+    }
+
+    /// <summary>Stops the process this provider started. Requires <see cref="_startLock"/> to be held.</summary>
+    private void StopOwnedServer(string reason)
+    {
+        _idle?.Disarm();
+        _serverProcess?.Stop();
+        _logger.LogInformation("Stopped ollama serve ({Reason})", reason);
+    }
+
+    /// <summary>Idle callback: stops the server only when it is still idle once the lock is held.</summary>
+    private async Task StopIfIdleAsync()
+    {
+        await _startLock.WaitAsync();
+        try
+        {
+            if (_serverProcess is not { HasExited: false } || _idle is null || !_idle.IsIdle)
+            {
+                return;
+            }
+
+            StopOwnedServer($"idle for {_options.StopIfIdleAfter}");
+        }
+        finally
+        {
+            _startLock.Release();
+        }
+    }
+
+    private async Task SendGenerateAsync(OllamaGenerateRequest request, string action, CancellationToken cancellationToken)
+    {
+        await foreach (var response in _api.PostStreamAsync(
+                           "api/generate", request,
+                           OllamaJsonContext.Default.OllamaGenerateRequest,
+                           OllamaJsonContext.Default.OllamaGenerateResponse,
+                           cancellationToken))
+        {
+            if (!string.IsNullOrEmpty(response.Error))
+            {
+                throw new LocalAIException($"{action} failed: {response.Error}");
+            }
+        }
+    }
+
+    /// <summary>Directory for model files, from options, the server environment, OLLAMA_MODELS, or the default location.</summary>
+    private string ResolveModelsDirectory()
+    {
+        if (!string.IsNullOrWhiteSpace(_options.ModelsDirectory))
+        {
+            return _options.ModelsDirectory;
+        }
+
+        if (_options.ServerEnvironment.TryGetValue("OLLAMA_MODELS", out var configured) && !string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        var fromEnvironment = Environment.GetEnvironmentVariable("OLLAMA_MODELS");
+        return !string.IsNullOrWhiteSpace(fromEnvironment)
+            ? fromEnvironment
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ollama", "models");
     }
 
     /// <summary>Base address of Ollama's OpenAI-compatible API, for example http://127.0.0.1:11434/v1/.</summary>
@@ -273,11 +446,4 @@ public sealed class OllamaProvider : ILocalModelProvider, IDisposable
 
     private static bool IsLocalEndpoint(Uri endpoint) =>
         endpoint.IsLoopback || string.Equals(endpoint.Host, "localhost", StringComparison.OrdinalIgnoreCase);
-
-    private static string Shorten(string primary, string fallback)
-    {
-        var text = string.IsNullOrWhiteSpace(primary) ? fallback : primary;
-        text = text.Trim();
-        return text.Length > 300 ? text[..300] + "…" : text;
-    }
 }

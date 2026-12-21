@@ -1,17 +1,22 @@
+using Microsoft.Extensions.Logging;
+using TNagy.AIRuntime.LlamaCpp;
 using TNagy.AIRuntime.Ollama;
 using TNagy.AIRuntime.OpenAICompatible;
 
 namespace TNagy.AIRuntime;
 
 /// <summary>
-/// Entry point for managing local AI platforms. Holds the registered providers and prepares them
-/// (install, start) before use.
+/// Entry point for managing local AI platforms. Holds the registered providers, a mutable set of OpenAI-compatible
+/// endpoints, and prepares providers (install, start) before use.
 /// </summary>
-public sealed class LocalAIRuntime
+public sealed class LocalAIRuntime : IDisposable
 {
     private readonly Dictionary<string, ILocalModelProvider> _providers;
+    private bool _disposed;
 
-    public LocalAIRuntime(IEnumerable<ILocalModelProvider> providers)
+    /// <param name="providers">Built-in or custom providers. Ids must be unique.</param>
+    /// <param name="loggerFactory">Creates the logger of <see cref="OpenAIEndpoints"/>. Null logs nothing.</param>
+    public LocalAIRuntime(IEnumerable<ILocalModelProvider> providers, ILoggerFactory? loggerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(providers);
         _providers = new Dictionary<string, ILocalModelProvider>(StringComparer.OrdinalIgnoreCase);
@@ -22,11 +27,22 @@ public sealed class LocalAIRuntime
                 throw new ArgumentException($"A provider with id '{provider.Id}' is already registered.", nameof(providers));
             }
         }
+
+        OpenAIEndpoints = new OpenAIEndpointManager(
+            reservedIds: _providers.Keys,
+            logger: loggerFactory?.CreateLogger<OpenAIEndpointManager>());
     }
 
     public static LocalAIRuntimeBuilder CreateBuilder() => new();
 
-    public IReadOnlyCollection<ILocalModelProvider> Providers => _providers.Values.ToArray();
+    /// <summary>
+    /// OpenAI-compatible endpoints that can be added, changed and removed at any time. Their providers appear in
+    /// <see cref="Providers"/> and <see cref="GetProvider"/>.
+    /// </summary>
+    public OpenAIEndpointManager OpenAIEndpoints { get; }
+
+    /// <summary>Built-in and custom providers, followed by the OpenAI-compatible endpoints.</summary>
+    public IReadOnlyCollection<ILocalModelProvider> Providers => _providers.Values.Concat(OpenAIEndpoints.Providers).ToArray();
 
     public ILocalModelProvider GetProvider(string providerId)
     {
@@ -35,8 +51,14 @@ public sealed class LocalAIRuntime
             return provider;
         }
 
-        throw new LocalAIException($"No provider with id '{providerId}' is registered.");
+        return OpenAIEndpoints.TryGetProvider(providerId)
+            ?? throw new LocalAIException($"No provider with id '{providerId}' is registered.");
     }
+
+    /// <summary>Returns the provider as <see cref="IModelLifecycle"/>. Throws when the provider does not manage models in memory.</summary>
+    public IModelLifecycle GetLifecycle(string providerId) =>
+        GetProvider(providerId) as IModelLifecycle
+        ?? throw new LocalAIException($"Provider '{providerId}' does not support model lifecycle management.");
 
     /// <summary>
     /// Makes a provider ready to use: installs it with the local package managers if missing (when
@@ -67,18 +89,45 @@ public sealed class LocalAIRuntime
         await provider.StartAsync(cancellationToken);
         return provider;
     }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        foreach (var provider in _providers.Values.OfType<IDisposable>())
+        {
+            provider.Dispose();
+        }
+
+        OpenAIEndpoints.Dispose();
+    }
 }
 
 /// <summary>Registers providers. Add built-in platforms, OpenAI-compatible endpoints, or your own <see cref="ILocalModelProvider"/>.</summary>
 public sealed class LocalAIRuntimeBuilder
 {
-    private readonly List<ILocalModelProvider> _providers = [];
+    private readonly List<Func<ILoggerFactory?, ILocalModelProvider>> _providers = [];
+    private readonly List<OpenAICompatibleOptions> _endpoints = [];
+    private ILoggerFactory? _loggerFactory;
+
+    /// <summary>
+    /// Sets the logger factory for the built-in providers that have no logger in their options, and for the endpoint manager.
+    /// </summary>
+    public LocalAIRuntimeBuilder WithLoggerFactory(ILoggerFactory loggerFactory)
+    {
+        _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
+        return this;
+    }
 
     /// <summary>Adds a custom platform, for example a native Windows or macOS offering.</summary>
     public LocalAIRuntimeBuilder AddProvider(ILocalModelProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        _providers.Add(provider);
+        _providers.Add(_ => provider);
         return this;
     }
 
@@ -87,14 +136,42 @@ public sealed class LocalAIRuntimeBuilder
     {
         var options = new OllamaOptions();
         configure?.Invoke(options);
-        return AddProvider(new OllamaProvider(options));
+        _providers.Add(factory => new OllamaProvider(options, logger: options.Logger ?? factory?.CreateLogger<OllamaProvider>()));
+        return this;
+    }
+
+    /// <summary>Adds llama.cpp (llama-server), with optional configuration.</summary>
+    public LocalAIRuntimeBuilder AddLlamaCpp(Action<LlamaCppOptions>? configure = null)
+    {
+        var options = new LlamaCppOptions();
+        configure?.Invoke(options);
+        _providers.Add(factory => new LlamaCppProvider(options, logger: options.Logger ?? factory?.CreateLogger<LlamaCppProvider>()));
+        return this;
     }
 
     /// <summary>Adds an OpenAI-compatible endpoint that is already running, for example LM Studio, llama.cpp server or vLLM.</summary>
     public LocalAIRuntimeBuilder AddOpenAICompatible(string id, string displayName, Uri endpoint, string? apiKey = null)
     {
-        return AddProvider(new OpenAICompatibleProvider(new OpenAICompatibleOptions(id, displayName, endpoint, apiKey)));
+        return AddOpenAIEndpoint(new OpenAICompatibleOptions(id, displayName, endpoint, apiKey));
     }
 
-    public LocalAIRuntime Build() => new(_providers);
+    /// <summary>Adds an OpenAI-compatible endpoint. More can be added and changed on the runtime later through <see cref="LocalAIRuntime.OpenAIEndpoints"/>.</summary>
+    public LocalAIRuntimeBuilder AddOpenAIEndpoint(OpenAICompatibleOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _endpoints.Add(options);
+        return this;
+    }
+
+    public LocalAIRuntime Build()
+    {
+        var providers = _providers.Select(create => create(_loggerFactory)).ToList();
+        var runtime = new LocalAIRuntime(providers, _loggerFactory);
+        foreach (var endpoint in _endpoints)
+        {
+            runtime.OpenAIEndpoints.Add(endpoint);
+        }
+
+        return runtime;
+    }
 }

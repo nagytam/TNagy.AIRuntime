@@ -38,6 +38,13 @@ public abstract class CommandPackageManager : IPackageManager
 
     protected abstract IReadOnlyList<string> BuildInstallArguments(string packageId);
 
+    /// <summary>
+    /// The program and arguments that run the install. Defaults to the package manager executable with
+    /// <see cref="BuildInstallArguments"/>. Override to wrap the call, for example with sudo.
+    /// </summary>
+    protected virtual (string FileName, IReadOnlyList<string> Arguments) BuildInstallCommand(string executable, string packageId) =>
+        (executable, BuildInstallArguments(packageId));
+
     public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(IsSupportedOnCurrentPlatform && ResolveExecutable() is not null);
 
@@ -52,7 +59,8 @@ public abstract class CommandPackageManager : IPackageManager
         var executable = ResolveExecutable()
             ?? throw new LocalAIException($"{Name} was not found on this machine.");
 
-        return _runner.RunAsync(executable, BuildInstallArguments(packageId), cancellationToken);
+        var (fileName, arguments) = BuildInstallCommand(executable, packageId);
+        return _runner.RunAsync(fileName, arguments, cancellationToken);
     }
 
     private string? ResolveExecutable() =>
@@ -84,6 +92,43 @@ public sealed class WinGetPackageManager : CommandPackageManager
     ];
 }
 
+/// <summary>
+/// apt, used on Debian based Linux distributions. Installs run non-interactively. When the process is not root,
+/// the install goes through <c>sudo -n</c>, which fails instead of prompting for a password.
+/// </summary>
+public sealed class AptPackageManager : CommandPackageManager
+{
+    public const string ManagerName = "apt";
+
+    public AptPackageManager(IProcessRunner? runner = null) : base(runner) { }
+
+    public override string Name => ManagerName;
+
+    public override bool IsSupportedOnCurrentPlatform => PlatformInfo.IsLinux;
+
+    protected override string Executable => "apt-get";
+
+    protected override IEnumerable<string> KnownLocations => ["/usr/bin/apt-get"];
+
+    protected override IReadOnlyList<string> BuildInstallArguments(string packageId) =>
+        ["install", "-y", packageId];
+
+    protected override (string FileName, IReadOnlyList<string> Arguments) BuildInstallCommand(string executable, string packageId)
+    {
+        var env = ExecutableLocator.FindOnPath("env") ?? "/usr/bin/env";
+        var arguments = new List<string> { "DEBIAN_FRONTEND=noninteractive", executable };
+        arguments.AddRange(BuildInstallArguments(packageId));
+
+        if (PosixUser.IsRoot)
+        {
+            return (env, arguments);
+        }
+
+        var sudo = ExecutableLocator.FindOnPath("sudo") ?? "/usr/bin/sudo";
+        return (sudo, new List<string> { "-n", env }.Concat(arguments).ToList());
+    }
+}
+
 /// <summary>Homebrew, used on macOS and on Linux.</summary>
 public sealed class HomebrewPackageManager : CommandPackageManager
 {
@@ -110,7 +155,7 @@ public sealed class HomebrewPackageManager : CommandPackageManager
 
 public static class DefaultPackageManagers
 {
-    /// <summary>Package managers in preference order. Unsupported ones are filtered out by the installer.</summary>
+    /// <summary>Package managers in preference order: winget, apt, Homebrew. Unsupported ones are filtered out by the installer.</summary>
     public static IReadOnlyList<IPackageManager> Create(IProcessRunner? runner = null) =>
-        [new WinGetPackageManager(runner), new HomebrewPackageManager(runner)];
+        [new WinGetPackageManager(runner), new AptPackageManager(runner), new HomebrewPackageManager(runner)];
 }

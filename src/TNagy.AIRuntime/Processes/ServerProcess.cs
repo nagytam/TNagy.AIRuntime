@@ -1,9 +1,9 @@
 using System.Diagnostics;
 
-namespace TNagy.AIRuntime.Ollama;
+namespace TNagy.AIRuntime;
 
-/// <summary>A background "ollama serve" process started by this library.</summary>
-internal sealed class OllamaServerProcess : IDisposable
+/// <summary>A background server process started by this library. Keeps the last lines of output for error messages.</summary>
+internal sealed class ServerProcess : IDisposable
 {
     private const int MaxRememberedLines = 50;
 
@@ -11,12 +11,28 @@ internal sealed class OllamaServerProcess : IDisposable
     private readonly Queue<string> _recentOutput = new();
     private readonly object _gate = new();
 
-    private OllamaServerProcess(Process process)
+    private ServerProcess(Process process)
     {
         _process = process;
     }
 
     public bool HasExited => _process.HasExited;
+
+    /// <summary>Resident memory of the process tree's root process, or null when the process has exited.</summary>
+    public long? WorkingSetBytes
+    {
+        get
+        {
+            try
+            {
+                return _process.HasExited ? null : _process.WorkingSet64;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+    }
 
     public string ExitCodeOrUnknown => HasExited ? _process.ExitCode.ToString() : "unknown";
 
@@ -31,7 +47,8 @@ internal sealed class OllamaServerProcess : IDisposable
         }
     }
 
-    public static OllamaServerProcess Start(string executable, Uri endpoint, IDictionary<string, string> extraEnvironment)
+    /// <summary>Starts the executable with an argument list (no shell).</summary>
+    public static ServerProcess Start(string executable, IReadOnlyList<string> arguments, IDictionary<string, string> environment)
     {
         var startInfo = new ProcessStartInfo(executable)
         {
@@ -40,15 +57,18 @@ internal sealed class OllamaServerProcess : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        startInfo.ArgumentList.Add("serve");
-        startInfo.Environment["OLLAMA_HOST"] = $"{endpoint.Host}:{endpoint.Port}";
-        foreach (var (key, value) in extraEnvironment)
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        foreach (var (key, value) in environment)
         {
             startInfo.Environment[key] = value;
         }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        var server = new OllamaServerProcess(process);
+        var server = new ServerProcess(process);
         process.OutputDataReceived += (_, e) => server.Remember(e.Data);
         process.ErrorDataReceived += (_, e) => server.Remember(e.Data);
 
@@ -58,6 +78,7 @@ internal sealed class OllamaServerProcess : IDisposable
         return server;
     }
 
+    /// <summary>Kills the process tree and waits briefly so the port is released before a restart.</summary>
     public void Stop()
     {
         try
@@ -65,6 +86,7 @@ internal sealed class OllamaServerProcess : IDisposable
             if (!_process.HasExited)
             {
                 _process.Kill(entireProcessTree: true);
+                _process.WaitForExit(TimeSpan.FromSeconds(5));
             }
         }
         catch (InvalidOperationException)
