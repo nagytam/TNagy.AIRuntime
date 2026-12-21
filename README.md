@@ -174,6 +174,21 @@ When the executable is missing, `EnsureReadyAsync` installs it with the first pa
 
 Package ids can be changed in `PackageIds`. apt runs through `sudo -n` when not root, so it fails instead of waiting for a password. The library never runs a shell: commands start with argument lists.
 
+### Pinned Ollama release
+
+By default Ollama is installed with the package manager of the platform (winget, apt or Homebrew). To pin a release instead, download it
+from its GitHub release into a folder of the application's own:
+
+```csharp
+var runtime = LocalAIRuntime.CreateBuilder()
+    .AddOllama(options => options.Download = new OllamaDownloadOptions("0.13.5"))  // %LOCALAPPDATA%/TNagy.AIRuntime/ollama on Windows
+    .Build();
+```
+
+The download is verified against the SHA-256 digest GitHub publishes for the asset, and an asset without one is refused. Other release
+folders in the same folder are removed after a successful install (`PruneOtherVersions`). An Ollama that is already installed, or
+answering, is used as it is and nothing is downloaded.
+
 ## Adding another platform
 
 ```csharp
