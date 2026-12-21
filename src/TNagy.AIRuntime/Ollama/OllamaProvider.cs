@@ -5,6 +5,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using TNagy.AIRuntime.Internal;
+using TNagy.AIRuntime.OpenAICompatible;
 
 namespace TNagy.AIRuntime.Ollama;
 
@@ -13,6 +14,12 @@ namespace TNagy.AIRuntime.Ollama;
 /// executable (winget, apt or Homebrew), starts "ollama serve" when needed, manages models and loaded models over the native API,
 /// and serves chat and embeddings through Ollama's OpenAI-compatible /v1 endpoint via Microsoft.Extensions.AI.
 /// </summary>
+/// <remarks>
+/// An Ollama server that this library did not start (an existing installation, or one started by hand or as a service) is used as it
+/// is: it is not installed or started by this library, model lists come from the OpenAI-compatible /v1/models endpoint, and chat and
+/// embeddings go through /v1. Operations that the OpenAI-compatible API does not offer (download, delete, load, unload, loaded models)
+/// still use Ollama's native API, which every Ollama server has.
+/// </remarks>
 public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisposable
 {
     public const string ProviderId = "ollama";
@@ -22,6 +29,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     private readonly HttpClient _http;
     private readonly bool _ownsHttpClient;
     private readonly OllamaApiClient _api;
+    private readonly OpenAICompatibleProvider _openAi;
     private readonly ILogger _logger;
     private readonly IdleMonitor? _idle;
     private readonly SemaphoreSlim _startLock = new(1, 1);
@@ -39,6 +47,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
         _ownsHttpClient = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         _api = new OllamaApiClient(_http, _options.Endpoint);
+        _openAi = new OpenAICompatibleProvider(new OpenAICompatibleOptions(ProviderId, "Ollama", OpenAIBase()), _http);
         _logger = logger ?? _options.Logger ?? NullLogger.Instance;
         if (_options.StopIfIdleAfter is { } idleAfter)
         {
@@ -59,7 +68,10 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     {
         var executable = OllamaLocator.Find(_options);
         var version = await _api.TryGetVersionAsync(cancellationToken);
-        return new ProviderStatus(Id, executable is not null, executable, version is not null, version, _options.Endpoint);
+        var external = version is not null && !IsOwnedServerRunning;
+
+        // A server that answers is installed, even when its program is not where the locator looks.
+        return new ProviderStatus(Id, executable is not null || external, executable, version is not null, version, _options.Endpoint, external);
     }
 
     public async Task<InstallResult> InstallAsync(CancellationToken cancellationToken = default)
@@ -68,6 +80,12 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
         if (existing is not null)
         {
             return new InstallResult(true, null, "Ollama is already installed.", existing);
+        }
+
+        if (await _api.TryGetVersionAsync(cancellationToken) is not null)
+        {
+            return new InstallResult(true, null,
+                $"An Ollama server already answers at {_options.Endpoint}. It is used as it is; this library did not install it.", null);
         }
 
         return await PackageInstallation.InstallAsync(
@@ -111,6 +129,12 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     public async Task<IReadOnlyList<LocalModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureServerAsync(cancellationToken);
+        if (!IsOwnedServerRunning)
+        {
+            // An existing server: its model list comes from the OpenAI-compatible endpoint.
+            return await _openAi.ListModelsAsync(cancellationToken);
+        }
+
         var entries = await _api.GetModelsAsync(cancellationToken);
         return entries
             .Select(e => new LocalModelInfo(
@@ -274,10 +298,14 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     /// Returns an <see cref="IChatClient"/> for the model. Before each request the client starts the server when
     /// <see cref="OllamaOptions.AutoStartServer"/> is set, and it counts requests for <see cref="OllamaOptions.StopIfIdleAfter"/>.
     /// </summary>
-    public IChatClient CreateChatClient(string model)
+    public IChatClient CreateChatClient(string model, ChatClientOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        var inner = OpenAICompatibleClients.CreateChatClient(OpenAIBase(), apiKey: null, model);
+        var maxRetries = ChatClientPipeline.ResolveMaxRetries(options, _options.Endpoint);
+        var inner = ChatClientPipeline.Decorate(
+            OpenAICompatibleClients.CreateChatClient(OpenAIBase(), apiKey: null, model, _http, maxRetries),
+            options,
+            fallbackByDefault: true);
         return new ManagedChatClient(async ct => { await EnsureServerAsync(ct); return inner; }, _idle);
     }
 
@@ -285,7 +313,8 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     public IEmbeddingGenerator<string, Embedding<float>> CreateEmbeddingGenerator(string model)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        var inner = OpenAICompatibleClients.CreateEmbeddingGenerator(OpenAIBase(), apiKey: null, model);
+        var inner = OpenAICompatibleClients.CreateEmbeddingGenerator(
+            OpenAIBase(), apiKey: null, model, _http, ChatClientPipeline.ResolveMaxRetries(null, _options.Endpoint));
         return new ManagedEmbeddingGenerator(async ct => { await EnsureServerAsync(ct); return inner; }, _idle);
     }
 
@@ -310,6 +339,9 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
             _http.Dispose();
         }
     }
+
+    /// <summary>True when the "ollama serve" process this provider started is still running.</summary>
+    private bool IsOwnedServerRunning => _serverProcess is { HasExited: false };
 
     /// <summary>Starts "ollama serve" and waits until it answers. Requires <see cref="_startLock"/> to be held.</summary>
     private async Task LaunchLocked(CancellationToken cancellationToken)
