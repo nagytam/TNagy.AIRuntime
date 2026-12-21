@@ -117,12 +117,13 @@ public class CommandPackageManagerTests
         using var path = new PathScope(dir.Path);
 
         var runner = new Mock<IProcessRunner>();
-        runner.Setup(r => r.RunAsync(winget, It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+        runner.Setup(r => r.RunAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProcessResult(0, "", ""));
 
         await new WinGetPackageManager(runner.Object).InstallAsync("Ollama.Ollama");
 
-        runner.Verify(r => r.RunAsync(winget, It.Is<IReadOnlyList<string>>(a =>
+        // The resolved path may differ in extension casing from the file we created (PATHEXT), so match case-insensitively.
+        runner.Verify(r => r.RunAsync(It.Is<string>(p => string.Equals(p, winget, StringComparison.OrdinalIgnoreCase)), It.Is<IReadOnlyList<string>>(a =>
             a.Contains("install") && a.Contains("Ollama.Ollama") && a.Contains("--exact") && a.Contains("--silent")),
             It.IsAny<CancellationToken>()), Times.Once);
     }

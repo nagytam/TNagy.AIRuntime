@@ -21,7 +21,10 @@ public class ExecutableLocatorTests
 
         using var path = new PathScope("/tnagy-nonexistent-dir", dir.Path);
 
-        Assert.AreEqual(dir.File(fileName), ExecutableLocator.FindOnPath("fake-tool"));
+        // Windows returns the extension in PATHEXT casing (e.g. ".EXE"), so compare case-insensitively.
+        var found = ExecutableLocator.FindOnPath("fake-tool");
+        Assert.IsNotNull(found);
+        Assert.AreEqual(dir.File(fileName).ToLowerInvariant(), found.ToLowerInvariant());
     }
 
     [TestMethod]
