@@ -68,7 +68,10 @@ OpenAI-compatible endpoints are never installed or started by the library.
 ## Build, test and publish
 
 - `.github/workflows/build.yml` builds and tests on Ubuntu, Windows and macOS for every push and pull request to `main`.
-- `.github/workflows/publish-nuget.yml` runs after a successful `Build` on `main` (push events only) and publishes the package to NuGet. It needs the `NUGET_API_KEY` secret and a `nuget` environment.
+- `.github/workflows/publish-nuget.yml` runs after a successful `Build` on `main` (push events only) and publishes the package to NuGet using [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) (OIDC). No API key is stored in GitHub. Setup:
+  1. On nuget.org, add a trusted publishing policy for owner `nagytam`, repository `TNagy.AIRuntime`, workflow file `publish-nuget.yml` and environment `nuget`.
+  2. In the repository settings, set the variable `NUGET_USER` to your nuget.org profile name.
+  3. Create the `nuget` environment in the repository settings.
 
 ```bash
 dotnet test TNagy.AIRuntime.slnx
