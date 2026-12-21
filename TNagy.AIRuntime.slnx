@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TNagy.AIRuntime/TNagy.AIRuntime.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TNagy.AIRuntime.Tests/TNagy.AIRuntime.Tests.csproj" />
+  </Folder>
+</Solution>
