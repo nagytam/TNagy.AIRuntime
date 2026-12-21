@@ -10,6 +10,11 @@ internal static class OllamaLocator
             return File.Exists(options.ExecutablePath) ? Path.GetFullPath(options.ExecutablePath) : null;
         }
 
+        if (options.Download?.BinaryPath is { } pinned)
+        {
+            return pinned;
+        }
+
         return ExecutableLocator.FindOnPath("ollama") ?? ExecutableLocator.FindFirst(KnownLocations());
     }
 

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -88,6 +90,11 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
                 $"An Ollama server already answers at {_options.Endpoint}. It is used as it is; this library did not install it.", null);
         }
 
+        if (_options.Download is { } download)
+        {
+            return await DownloadInstallAsync(download, cancellationToken);
+        }
+
         return await PackageInstallation.InstallAsync(
             DisplayName,
             () => OllamaLocator.Find(_options),
@@ -96,6 +103,22 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
             "Install it with winget (Windows), apt (Debian and Ubuntu) or Homebrew (macOS and Linux), or install Ollama manually from https://ollama.com/download.",
             _logger,
             cancellationToken);
+    }
+
+    private async Task<InstallResult> DownloadInstallAsync(OllamaDownloadOptions download, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var downloader = new OllamaDownloader(_http, download, _logger);
+            var binary = await downloader.InstallAsync(
+                PlatformInfo.IsWindows, PlatformInfo.IsMacOS, RuntimeInformation.ProcessArchitecture, cancellationToken);
+            return new InstallResult(true, "download", $"Downloaded Ollama {download.Version} from GitHub.", binary);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or InvalidOperationException or JsonException)
+        {
+            _logger.LogWarning(ex, "Could not download Ollama {Version}", download.Version);
+            return new InstallResult(false, "download", $"Could not download Ollama {download.Version}: {ex.Message}", null);
+        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)

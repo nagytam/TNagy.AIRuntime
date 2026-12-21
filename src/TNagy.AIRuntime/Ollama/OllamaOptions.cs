@@ -15,4 +15,11 @@ public sealed class OllamaOptions : ManagedServerOptions
     /// Null uses OLLAMA_MODELS from <see cref="ManagedServerOptions.ServerEnvironment"/> or the environment, then ~/.ollama/models.
     /// </summary>
     public string? ModelsDirectory { get; set; }
+
+    /// <summary>
+    /// Installs a pinned Ollama release by downloading it from its GitHub release, into <see cref="OllamaDownloadOptions.Directory"/>,
+    /// instead of using a package manager. Null (the default) installs with winget, apt or Homebrew. An Ollama that is already installed
+    /// or answering is always used as it is, and never replaced.
+    /// </summary>
+    public OllamaDownloadOptions? Download { get; set; }
 }
