@@ -98,7 +98,8 @@ internal static class OpenAICompatibleClients
 
         private async ValueTask SetKeyAsync(PipelineMessage message)
         {
-            string? key = await keyProvider(message.CancellationToken);
+            // ConfigureAwait(false): SetKey blocks on this task in the synchronous path, so the continuation must not need the caller's context.
+            string? key = await keyProvider(message.CancellationToken).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(key))
             {
                 message.Request.Headers.Remove("Authorization");

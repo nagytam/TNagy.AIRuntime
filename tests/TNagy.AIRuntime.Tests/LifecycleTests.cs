@@ -338,6 +338,19 @@ public class OllamaLifecycleTests
     }
 
     [TestMethod]
+    public async Task LoadModel_rounds_a_sub_second_keep_alive_up_so_the_model_is_not_unloaded_at_once()
+    {
+        var handler = FakeHandler.OllamaWith(r => r.RequestUri!.AbsolutePath == "/api/generate"
+            ? FakeHandler.Json("""{"model":"llama3.2","done":true}""")
+            : null);
+        using var provider = Provider(handler);
+
+        await provider.LoadModelAsync("llama3.2", TimeSpan.FromMilliseconds(400));
+
+        StringAssert.Contains(handler.Bodies.Single(), "\"keep_alive\":\"1\"");
+    }
+
+    [TestMethod]
     public async Task UnloadModel_sends_keep_alive_zero()
     {
         var handler = FakeHandler.OllamaWith(r => r.RequestUri!.AbsolutePath == "/api/generate"

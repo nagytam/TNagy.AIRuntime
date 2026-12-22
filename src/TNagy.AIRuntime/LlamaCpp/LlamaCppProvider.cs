@@ -535,25 +535,39 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
         _idle?.Arm();
 
         var deadline = DateTimeOffset.UtcNow + _options.StartupTimeout;
-        while (DateTimeOffset.UtcNow < deadline)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (await TryGetHealthStatusAsync(endpoint, cancellationToken) == 200)
+            while (DateTimeOffset.UtcNow < deadline)
             {
-                _logger.LogInformation("Loaded model {Model}", DisplayNameOf(path));
-                return;
-            }
+                cancellationToken.ThrowIfCancellationRequested();
 
-            if (process.HasExited)
-            {
-                _servers.Remove(path);
-                process.Dispose();
-                throw new ProviderUnavailableException(
-                    $"'llama-server' exited with code {process.ExitCodeOrUnknown}. Output: {process.RecentOutput}");
-            }
+                if (await TryGetHealthStatusAsync(endpoint, cancellationToken) == 200)
+                {
+                    _logger.LogInformation("Loaded model {Model}", DisplayNameOf(path));
+                    return;
+                }
 
-            await Task.Delay(250, cancellationToken);
+                if (process.HasExited)
+                {
+                    _servers.Remove(path);
+                    process.Dispose();
+                    if (_servers.Count == 0)
+                    {
+                        _idle?.Disarm();
+                    }
+
+                    throw new ProviderUnavailableException(
+                        $"'llama-server' exited with code {process.ExitCodeOrUnknown}. Output: {process.RecentOutput}");
+                }
+
+                await Task.Delay(250, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A server that is still loading must not stay registered: later requests would be routed to it before it is ready.
+            StopServerLocked(path, "cancelled during startup");
+            throw;
         }
 
         StopServerLocked(path, "did not become ready during startup");
