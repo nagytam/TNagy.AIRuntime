@@ -10,19 +10,31 @@ internal static class DiskSpace
     public static StorageInfo Query(string path)
     {
         var full = Path.GetFullPath(path);
+        var drive = FindDrive(full)
+            ?? throw new LocalAIException($"Could not find the volume that holds '{full}'.");
+
+        return new StorageInfo(full, drive.TotalSize, drive.AvailableFreeSpace);
+    }
+
+    /// <summary>Root of the volume that holds <paramref name="path"/>. Two paths with the same root share free space.</summary>
+    public static string VolumeOf(string path)
+    {
+        var full = Path.GetFullPath(path);
+        return FindDrive(full)?.RootDirectory.FullName ?? Path.GetPathRoot(full) ?? full;
+    }
+
+    private static DriveInfo? FindDrive(string full)
+    {
         var probe = full;
         while (!Directory.Exists(probe) && Path.GetDirectoryName(probe) is { Length: > 0 } parent && parent != probe)
         {
             probe = parent;
         }
 
-        var drive = DriveInfo.GetDrives()
+        return DriveInfo.GetDrives()
             .Where(d => d.IsReady && probe.StartsWith(d.RootDirectory.FullName, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(d => d.RootDirectory.FullName.Length)
-            .FirstOrDefault()
-            ?? throw new LocalAIException($"Could not find the volume that holds '{full}'.");
-
-        return new StorageInfo(full, drive.TotalSize, drive.AvailableFreeSpace);
+            .FirstOrDefault();
     }
 
     /// <summary>Sums the model files under a directory. Unfinished downloads (.part, -partial) are counted separately.</summary>

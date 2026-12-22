@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using TNagy.AIRuntime.DockerModelRunner;
+using TNagy.AIRuntime.Internal;
 using TNagy.AIRuntime.Llamafile;
 using TNagy.AIRuntime.LlamaCpp;
 using TNagy.AIRuntime.MlxLm;
@@ -15,11 +16,13 @@ namespace TNagy.AIRuntime;
 public sealed class LocalAIRuntime : IDisposable
 {
     private readonly Dictionary<string, ILocalModelProvider> _providers;
+    private readonly ResourceGovernor _governor;
     private bool _disposed;
 
     /// <param name="providers">Built-in or custom providers. Ids must be unique.</param>
     /// <param name="loggerFactory">Creates the logger of <see cref="OpenAIEndpoints"/>. Null logs nothing.</param>
-    public LocalAIRuntime(IEnumerable<ILocalModelProvider> providers, ILoggerFactory? loggerFactory = null)
+    /// <param name="limits">Limits summed across all providers. Null means no limits.</param>
+    public LocalAIRuntime(IEnumerable<ILocalModelProvider> providers, ILoggerFactory? loggerFactory = null, ResourceLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(providers);
         _providers = new Dictionary<string, ILocalModelProvider>(StringComparer.OrdinalIgnoreCase);
@@ -31,9 +34,32 @@ public sealed class LocalAIRuntime : IDisposable
             }
         }
 
+        _governor = new ResourceGovernor(limits?.MaxModelMemoryBytes);
+        foreach (var provider in _providers.Values)
+        {
+            if (provider is IGovernedProvider governed)
+            {
+                governed.AttachGovernor(_governor, provider.Id);
+            }
+        }
+
         OpenAIEndpoints = new OpenAIEndpointManager(
             reservedIds: _providers.Keys,
             logger: loggerFactory?.CreateLogger<OpenAIEndpointManager>());
+    }
+
+    /// <summary>
+    /// Memory of the models loaded through this runtime, summed across all providers, against the limit. Ollama's loaded models
+    /// are read from Ollama first, so models that Ollama unloaded by itself are not counted.
+    /// </summary>
+    public async Task<ModelMemoryUsage> GetModelMemoryUsageAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var provider in _providers.Values.OfType<IGovernedProvider>())
+        {
+            await provider.SyncWithGovernorAsync(cancellationToken);
+        }
+
+        return _governor.Snapshot();
     }
 
     public static LocalAIRuntimeBuilder CreateBuilder() => new();
@@ -116,6 +142,7 @@ public sealed class LocalAIRuntimeBuilder
     private readonly List<Func<ILoggerFactory?, ILocalModelProvider>> _providers = [];
     private readonly List<OpenAICompatibleOptions> _endpoints = [];
     private ILoggerFactory? _loggerFactory;
+    private ResourceLimits? _limits;
 
     /// <summary>
     /// Sets the logger factory for the built-in providers that have no logger in their options, and for the endpoint manager.
@@ -123,6 +150,16 @@ public sealed class LocalAIRuntimeBuilder
     public LocalAIRuntimeBuilder WithLoggerFactory(ILoggerFactory loggerFactory)
     {
         _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
+        return this;
+    }
+
+    /// <summary>Sets limits that apply to all providers together, for example the memory of all models loaded at once.</summary>
+    public LocalAIRuntimeBuilder WithResourceLimits(Action<ResourceLimits> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var limits = new ResourceLimits();
+        configure(limits);
+        _limits = limits;
         return this;
     }
 
@@ -205,7 +242,7 @@ public sealed class LocalAIRuntimeBuilder
     public LocalAIRuntime Build()
     {
         var providers = _providers.Select(create => create(_loggerFactory)).ToList();
-        var runtime = new LocalAIRuntime(providers, _loggerFactory);
+        var runtime = new LocalAIRuntime(providers, _loggerFactory, _limits);
         foreach (var endpoint in _endpoints)
         {
             runtime.OpenAIEndpoints.Add(endpoint);

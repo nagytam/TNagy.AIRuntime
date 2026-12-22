@@ -22,7 +22,7 @@ namespace TNagy.AIRuntime.Ollama;
 /// embeddings go through /v1. Operations that the OpenAI-compatible API does not offer (download, delete, load, unload, loaded models)
 /// still use Ollama's native API, which every Ollama server has.
 /// </remarks>
-public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisposable
+public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisposable, IGovernedProvider
 {
     public const string ProviderId = "ollama";
 
@@ -37,6 +37,8 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     private readonly SemaphoreSlim _startLock = new(1, 1);
     private ServerProcess? _serverProcess;
     private bool _disposed;
+    private ResourceGovernor _governor = new(null);
+    private string _owner = ProviderId;
 
     /// <param name="options">Provider options. Null uses defaults.</param>
     /// <param name="processRunner">Runs package manager commands. Null uses a system process runner.</param>
@@ -56,6 +58,56 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
             _idle = new IdleMonitor(idleAfter, StopIfIdleAsync, _logger);
         }
     }
+
+    void IGovernedProvider.AttachGovernor(ResourceGovernor governor, string ownerId)
+    {
+        _governor = governor;
+        _owner = ownerId;
+    }
+
+    /// <summary>
+    /// Replaces the ledger's entries for Ollama with what Ollama reports as loaded. Ollama unloads models by itself when their
+    /// keep-alive expires, so the ledger cannot know that without asking.
+    /// </summary>
+    Task IGovernedProvider.SyncWithGovernorAsync(CancellationToken cancellationToken) => SyncLedgerAsync(cancellationToken);
+
+    /// <summary>
+    /// The ledger is bookkeeping for the memory limit: when Ollama cannot report its models, the load goes on with the ledger as it is.
+    /// </summary>
+    private async Task SyncLedgerBestEffortAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SyncLedgerAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is LocalAIException or HttpRequestException)
+        {
+            _logger.LogDebug(ex, "Could not read the loaded models of Ollama; the memory ledger was not refreshed.");
+        }
+    }
+
+    /// <summary>Size of a pulled model from /api/tags, or 0 when it cannot be read. The size only has to be an estimate.</summary>
+    private async Task<long> ModelSizeBestEffortAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await _api.GetModelsAsync(cancellationToken)).FirstOrDefault(m => NormalizeName(m.Name) == key)?.Size ?? 0;
+        }
+        catch (Exception ex) when (ex is LocalAIException or HttpRequestException)
+        {
+            _logger.LogDebug(ex, "Could not read the size of {Model} from Ollama.", key);
+            return 0;
+        }
+    }
+
+    private async Task SyncLedgerAsync(CancellationToken cancellationToken)
+    {
+        var loaded = await ListLoadedModelsAsync(cancellationToken);
+        _governor.Reconcile(_owner, loaded.Select(m => (NormalizeName(m.Name), m.SizeBytes, m.ExpiresAt)));
+    }
+
+    /// <summary>Ollama names a model "name:tag", and "name" alone means "name:latest".</summary>
+    private static string NormalizeName(string model) => model.Contains(':', StringComparison.Ordinal) ? model : model + ":latest";
 
     /// <summary>Reports free space of the model directory. Replaced in tests.</summary>
     internal Func<string, StorageInfo> StorageProbe { get; set; } = DiskSpace.Query;
@@ -185,23 +237,40 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
 
         var modelsDirectory = ResolveModelsDirectory();
         var request = new OllamaPullRequest { Model = model, Stream = true };
-        await foreach (var line in _api.PostStreamAsync(
-                           "api/pull", request,
-                           OllamaJsonContext.Default.OllamaPullRequest,
-                           OllamaJsonContext.Default.OllamaPullLine,
-                           cancellationToken))
+        DiskReservation? disk = null;
+        try
         {
-            if (!string.IsNullOrEmpty(line.Error))
+            await foreach (var line in _api.PostStreamAsync(
+                               "api/pull", request,
+                               OllamaJsonContext.Default.OllamaPullRequest,
+                               OllamaJsonContext.Default.OllamaPullLine,
+                               cancellationToken))
             {
-                throw new LocalAIException($"Pulling '{model}' failed: {line.Error}");
-            }
+                if (!string.IsNullOrEmpty(line.Error))
+                {
+                    throw new LocalAIException($"Pulling '{model}' failed: {line.Error}");
+                }
 
-            if (line.Total is { } total and > 0)
-            {
-                DiskSpace.Require(StorageProbe(modelsDirectory), total - (line.Completed ?? 0));
-            }
+                if (line.Total is { } total and > 0)
+                {
+                    // Ollama reports one layer at a time: the bytes still to write are those of the current layer.
+                    var remaining = Math.Max(0, total - (line.Completed ?? 0));
+                    if (disk is null)
+                    {
+                        disk = _governor.Reserve(StorageProbe(modelsDirectory), remaining);
+                    }
+                    else
+                    {
+                        disk.Update(StorageProbe(modelsDirectory), remaining);
+                    }
+                }
 
-            yield return new PullProgress(line.Status ?? string.Empty, line.Total, line.Completed);
+                yield return new PullProgress(line.Status ?? string.Empty, line.Total, line.Completed);
+            }
+        }
+        finally
+        {
+            disk?.Dispose();
         }
     }
 
@@ -226,19 +295,37 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
             .ToList();
     }
 
-    /// <summary>Loads a model into memory with an empty generate request. Starts the server when needed.</summary>
+    /// <summary>
+    /// Loads a model into memory with an empty generate request. Starts the server when needed. The model is admitted to the
+    /// runtime's memory limit first, so a load that would exceed it fails before Ollama is asked to load it.
+    /// </summary>
     public async Task LoadModelAsync(string model, TimeSpan? keepAlive = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
         using var activity = _idle?.Begin();
         await EnsureServerAsync(cancellationToken);
+        var key = NormalizeName(model);
+        await SyncLedgerBestEffortAsync(cancellationToken);
+        var size = await ModelSizeBestEffortAsync(key, cancellationToken);
+        var ticket = _governor.Admit(_owner, key, size);
 
         var request = new OllamaGenerateRequest
         {
             Model = model,
             KeepAlive = keepAlive is { } span ? KeepAliveSeconds(span) : null,
         };
-        await SendGenerateAsync(request, $"Loading '{model}'", cancellationToken);
+        try
+        {
+            await SendGenerateAsync(request, $"Loading '{model}'", cancellationToken);
+        }
+        catch
+        {
+            ticket.Abandon();
+            throw;
+        }
+
+        // The next sync replaces this estimate with the size and expiry that Ollama reports.
+        ticket.Complete(size, expiresAt: null);
         _logger.LogInformation("Loaded model {Model}", model);
     }
 
@@ -262,6 +349,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
 
         var request = new OllamaGenerateRequest { Model = model, KeepAlive = "0" };
         await SendGenerateAsync(request, $"Unloading '{model}'", cancellationToken);
+        _governor.Release(_owner, NormalizeName(model));
         _logger.LogInformation("Unloaded model {Model}", model);
     }
 
@@ -365,6 +453,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
 
         _idle?.Dispose();
         _serverProcess?.Dispose();
+        _governor.ReleaseOwner(_owner);
         _startLock.Dispose();
         if (_ownsHttpClient)
         {
@@ -435,6 +524,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
     {
         _idle?.Disarm();
         _serverProcess?.Stop();
+        _governor.ReleaseOwner(_owner);
         _logger.LogInformation("Stopped ollama serve ({Reason})", reason);
     }
 

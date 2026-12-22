@@ -32,6 +32,30 @@ public sealed class InsufficientDiskSpaceException : LocalAIException
     public long FreeBytes { get; }
 }
 
+/// <summary>
+/// A model load would exceed <see cref="ResourceLimits.MaxModelMemoryBytes"/>, counting the models that all providers of the
+/// runtime hold or are loading.
+/// </summary>
+public sealed class InsufficientModelMemoryException : LocalAIException
+{
+    public InsufficientModelMemoryException(string model, long requiredBytes, long availableBytes, long limitBytes)
+        : base($"Not enough model memory for '{model}': {requiredBytes:N0} bytes needed, {availableBytes:N0} bytes free of the {limitBytes:N0}-byte limit shared by all providers.")
+    {
+        Model = model;
+        RequiredBytes = requiredBytes;
+        AvailableBytes = availableBytes;
+        LimitBytes = limitBytes;
+    }
+
+    public string Model { get; }
+
+    public long RequiredBytes { get; }
+
+    public long AvailableBytes { get; }
+
+    public long LimitBytes { get; }
+}
+
 /// <summary>The runtime is installed but its server is not reachable and could not be started.</summary>
 public sealed class ProviderUnavailableException : LocalAIException
 {

@@ -67,7 +67,7 @@ public sealed class MlxLmOptions : ManagedServerOptions
 /// <remarks>
 /// mlx-lm does not serve embeddings through this provider, so <see cref="CreateEmbeddingGenerator"/> throws.
 /// </remarks>
-public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDisposable
+public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDisposable, IGovernedProvider
 {
     public const string ProviderId = "mlx-lm";
 
@@ -113,6 +113,18 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 
     /// <summary>Reports system memory. Replaced in tests.</summary>
     internal Func<SystemMemoryInfo> MemoryProbe { get; set; } = SystemMemory.Query;
+
+    private ResourceGovernor _governor = new(null);
+    private string _owner = ProviderId;
+
+    void IGovernedProvider.AttachGovernor(ResourceGovernor governor, string ownerId)
+    {
+        _governor = governor;
+        _owner = ownerId;
+    }
+
+    /// <summary>Nothing to sync: the provider tracks the one server it runs.</summary>
+    Task IGovernedProvider.SyncWithGovernorAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public string Id => ProviderId;
 
@@ -407,6 +419,8 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
                 _server.Dispose();
                 _server = null;
             }
+
+            _governor.ReleaseOwner(_owner);
         }
         finally
         {
@@ -467,6 +481,10 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
         var executable = ServerExecutable()
             ?? throw new ProviderNotInstalledException("mlx-lm is not installed (mlx_lm.server was not found). Call InstallAsync first.");
 
+        var size = DirectorySize(Path.Combine(
+            Path.GetFullPath(_options.HuggingFaceHubDirectory), "models--" + model.Replace("/", "--", StringComparison.Ordinal)));
+        var ticket = _governor.Admit(_owner, model, size);
+
         var arguments = new List<string>
         {
             "--model", model,
@@ -482,7 +500,13 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
         }
         catch (Win32Exception ex)
         {
+            ticket.Abandon();
             throw new ProviderUnavailableException($"Could not start '{executable}': {ex.Message}", ex);
+        }
+        catch
+        {
+            ticket.Abandon();
+            throw;
         }
 
         _logger.LogInformation("Started mlx_lm.server for {Model} at {Endpoint}", model, _endpoint);
@@ -499,6 +523,7 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 
                 if (await TryGetStatusAsync(cancellationToken) == 200)
                 {
+                    ticket.Complete(size, expiresAt: null);
                     _logger.LogInformation("Loaded model {Model}", model);
                     return;
                 }
@@ -506,6 +531,7 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
                 if (process.HasExited)
                 {
                     var output = process.RecentOutput;
+                    _governor.Release(_owner, model);
                     _server = null;
                     _loadedModel = null;
                     process.Dispose();
@@ -540,6 +566,11 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
         _server.Dispose();
         _server = null;
         _loadedModel = null;
+        if (model is not null)
+        {
+            _governor.Release(_owner, model);
+        }
+
         _logger.LogInformation("Stopped mlx_lm.server for {Model} ({Reason})", model, reason);
         _idle?.Disarm();
     }
