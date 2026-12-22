@@ -491,26 +491,36 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
         _idle?.Arm();
 
         var deadline = DateTimeOffset.UtcNow + _options.StartupTimeout;
-        while (DateTimeOffset.UtcNow < deadline)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (await TryGetStatusAsync(cancellationToken) == 200)
+            while (DateTimeOffset.UtcNow < deadline)
             {
-                _logger.LogInformation("Loaded model {Model}", model);
-                return;
-            }
+                cancellationToken.ThrowIfCancellationRequested();
 
-            if (process.HasExited)
-            {
-                var output = process.RecentOutput;
-                _server = null;
-                _loadedModel = null;
-                process.Dispose();
-                throw new ProviderUnavailableException($"'mlx_lm.server' exited with code {process.ExitCodeOrUnknown}. Output: {output}");
-            }
+                if (await TryGetStatusAsync(cancellationToken) == 200)
+                {
+                    _logger.LogInformation("Loaded model {Model}", model);
+                    return;
+                }
 
-            await Task.Delay(250, cancellationToken);
+                if (process.HasExited)
+                {
+                    var output = process.RecentOutput;
+                    _server = null;
+                    _loadedModel = null;
+                    process.Dispose();
+                    _idle?.Disarm();
+                    throw new ProviderUnavailableException($"'mlx_lm.server' exited with code {process.ExitCodeOrUnknown}. Output: {output}");
+                }
+
+                await Task.Delay(250, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A server that is still loading must not stay registered: later requests would be routed to it before it is ready.
+            StopLocked("cancelled during startup");
+            throw;
         }
 
         StopLocked("did not become ready during startup");

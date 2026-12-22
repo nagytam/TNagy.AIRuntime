@@ -236,11 +236,20 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
         var request = new OllamaGenerateRequest
         {
             Model = model,
-            KeepAlive = keepAlive is { } span ? span.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) : null,
+            KeepAlive = keepAlive is { } span ? KeepAliveSeconds(span) : null,
         };
         await SendGenerateAsync(request, $"Loading '{model}'", cancellationToken);
         _logger.LogInformation("Loaded model {Model}", model);
     }
+
+    /// <summary>
+    /// keep_alive in whole seconds. A positive span is rounded up, so that a span under one second does not become "0",
+    /// which would unload the model at once.
+    /// </summary>
+    private static string KeepAliveSeconds(TimeSpan span) =>
+        span > TimeSpan.Zero
+            ? Math.Max(1L, (long)Math.Ceiling(span.TotalSeconds)).ToString(CultureInfo.InvariantCulture)
+            : "0";
 
     /// <summary>Unloads a model from memory (keep_alive 0). Does nothing when the server is not running.</summary>
     public async Task UnloadModelAsync(string model, CancellationToken cancellationToken = default)
