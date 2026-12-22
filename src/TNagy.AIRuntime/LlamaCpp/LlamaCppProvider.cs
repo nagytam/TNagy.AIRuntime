@@ -21,7 +21,7 @@ namespace TNagy.AIRuntime.LlamaCpp;
 /// Models are GGUF files. Download them by passing an https URL to <see cref="PullModelAsync"/>. Every server uses the
 /// host of <see cref="ManagedServerOptions.Endpoint"/>; the first model takes its port and the next models take the next free ports.
 /// </remarks>
-public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDisposable
+public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDisposable, IGovernedProvider
 {
     public const string ProviderId = "llamacpp";
 
@@ -43,6 +43,8 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     private readonly ConcurrentDictionary<string, IChatClient> _chatClients = new();
     private readonly ConcurrentDictionary<string, IEmbeddingGenerator<string, Embedding<float>>> _embeddingClients = new();
     private bool _disposed;
+    private ResourceGovernor _governor = new(null);
+    private string _owner = ProviderId;
 
     /// <param name="options">Provider options. Null uses defaults.</param>
     /// <param name="processRunner">Runs package manager commands. Null uses a system process runner.</param>
@@ -67,6 +69,15 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
 
     /// <summary>Reports system memory. Replaced in tests.</summary>
     internal Func<SystemMemoryInfo> MemoryProbe { get; set; } = SystemMemory.Query;
+
+    void IGovernedProvider.AttachGovernor(ResourceGovernor governor, string ownerId)
+    {
+        _governor = governor;
+        _owner = ownerId;
+    }
+
+    /// <summary>Nothing to sync: this provider knows its own servers, and the ledger tracks them directly.</summary>
+    Task IGovernedProvider.SyncWithGovernorAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public string Id => ProviderId;
 
@@ -186,10 +197,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
         }
 
         var total = response.Content.Headers.ContentLength;
-        if (total is { } expected)
-        {
-            DiskSpace.Require(StorageProbe(directory), expected);
-        }
+        using var disk = _governor.Reserve(StorageProbe(directory), total ?? 0);
 
         _logger.LogInformation("Downloading {File} ({Bytes} bytes) to {Directory}", fileName, total?.ToString(CultureInfo.InvariantCulture) ?? "unknown", directory);
 
@@ -211,6 +219,11 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
                     if (done - lastReported >= ProgressStepBytes || done == total)
                     {
                         lastReported = done;
+                        if (total is { } expectedTotal)
+                        {
+                            disk.Update(StorageProbe(directory), Math.Max(0, expectedTotal - done));
+                        }
+
                         yield return new PullProgress("downloading", total, done);
                     }
                 }
@@ -441,6 +454,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
             }
 
             _servers.Clear();
+            _governor.ReleaseOwner(_owner);
         }
         finally
         {
@@ -511,6 +525,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
 
         var port = AllocatePort();
         var endpoint = new UriBuilder(_endpoint) { Port = port }.Uri;
+        var ticket = _governor.Admit(_owner, path, size);
 
         var arguments = new List<string>
         {
@@ -527,7 +542,13 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
         }
         catch (Win32Exception ex)
         {
+            ticket.Abandon();
             throw new ProviderUnavailableException($"Could not start '{executable}': {ex.Message}", ex);
+        }
+        catch
+        {
+            ticket.Abandon();
+            throw;
         }
 
         _logger.LogInformation("Started llama-server for {Model} at {Endpoint}", DisplayNameOf(path), endpoint);
@@ -543,6 +564,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
 
                 if (await TryGetHealthStatusAsync(endpoint, cancellationToken) == 200)
                 {
+                    ticket.Complete(size, expiresAt: null);
                     _logger.LogInformation("Loaded model {Model}", DisplayNameOf(path));
                     return;
                 }
@@ -550,6 +572,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
                 if (process.HasExited)
                 {
                     _servers.Remove(path);
+                    _governor.Release(_owner, path);
                     process.Dispose();
                     if (_servers.Count == 0)
                     {
@@ -577,6 +600,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     /// <summary>Stops the server of one model if it runs. Requires <see cref="_lock"/>.</summary>
     private void StopServerLocked(string path, string reason)
     {
+        _governor.Release(_owner, path);
         if (!_servers.Remove(path, out var server))
         {
             return;

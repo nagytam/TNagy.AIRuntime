@@ -117,6 +117,31 @@ var embedder = llama.CreateEmbeddingGenerator("nomic-embed-text-v1.5.Q8_0.gguf")
 
 Set `ServerArguments` for llama-server options, for example `-ngl 99` for GPU layers, `-c 8192` for context, and `--embeddings` for embedding models. A server started outside this library on the endpoint port is used as it is, when this library has no server running.
 
+### Limits shared by all providers
+
+Providers can run side by side, so their memory use is summed. Set a limit on the builder and every load of the built-in local providers is checked against the total of all models loaded or loading through the runtime:
+
+```csharp
+var runtime = LocalAIRuntime.CreateBuilder()
+    .AddOllama()
+    .AddLlamaCpp()
+    .WithResourceLimits(l => l.MaxModelMemoryBytes = 24L * 1024 * 1024 * 1024)   // 24 GiB for all models together
+    .Build();
+
+try
+{
+    await runtime.GetLifecycle("llamacpp").LoadModelAsync("qwen2.5-7b-instruct-q4_k_m.gguf");
+}
+catch (InsufficientModelMemoryException ex)
+{
+    // ex.RequiredBytes, ex.AvailableBytes: the load would exceed the shared limit
+}
+
+ModelMemoryUsage usage = await runtime.GetModelMemoryUsageAsync();   // summed charges per model, against the limit
+```
+
+Each model is charged its file size (Ollama's reported size). Downloads reserve their remaining bytes on the volume while they run, so two pulls to the same disk cannot both pass the free-space check. Ollama reports its layers one at a time, so for Ollama only the layer in progress is reserved. Limits do not cover providers you add with `AddProvider`, OpenAI-compatible endpoints or Docker Model Runner, and a chat request to Ollama can load a model that the limit has not yet seen until the next load or usage call.
+
 ### OpenAI-compatible endpoints
 
 Endpoints can change while the application runs:

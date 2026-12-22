@@ -65,7 +65,7 @@ public sealed class LlamafileOptions : ManagedServerOptions
 /// The download is not checked against a digest, because the release page does not publish one for every asset. It is made over
 /// https from the URL built from <see cref="LlamafileOptions.Version"/>.
 /// </remarks>
-public sealed class LlamafileProvider : ILocalModelProvider, IModelLifecycle, IDisposable
+public sealed class LlamafileProvider : ILocalModelProvider, IModelLifecycle, IDisposable, IGovernedProvider
 {
     public const string ProviderId = "llamafile";
 
@@ -189,6 +189,11 @@ public sealed class LlamafileProvider : ILocalModelProvider, IModelLifecycle, ID
         UseExecutable();
         return _inner.CreateEmbeddingGenerator(model);
     }
+
+    /// <summary>The inner llama.cpp provider runs the servers, so it charges them, under this provider's id.</summary>
+    void IGovernedProvider.AttachGovernor(ResourceGovernor governor, string ownerId) => ((IGovernedProvider)_inner).AttachGovernor(governor, ownerId);
+
+    Task IGovernedProvider.SyncWithGovernorAsync(CancellationToken cancellationToken) => ((IGovernedProvider)_inner).SyncWithGovernorAsync(cancellationToken);
 
     public void Dispose()
     {
