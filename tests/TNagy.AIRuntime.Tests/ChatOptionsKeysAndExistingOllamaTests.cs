@@ -304,6 +304,39 @@ public class OpenAIKeyTests
         Assert.AreEqual("sk-test", endpoint.ApiKey);
         Assert.AreEqual("OpenAI", runtime.GetProvider("openai").DisplayName);
     }
+
+    [TestMethod]
+    public void AddMicrosoftFoundry_registers_the_endpoint_under_foundry()
+    {
+        using var runtime = LocalAIRuntime.CreateBuilder()
+            .AddMicrosoftFoundry(new Uri("https://my-resource.services.ai.azure.com/openai/v1/"), "foundry-key")
+            .Build();
+
+        var endpoint = runtime.OpenAIEndpoints.Endpoints.Single();
+        Assert.AreEqual(LocalAIRuntimeBuilder.FoundryProviderId, endpoint.Id);
+        Assert.AreEqual("https://my-resource.services.ai.azure.com/openai/v1/", endpoint.Endpoint.ToString());
+        Assert.AreEqual("foundry-key", endpoint.ApiKey);
+        Assert.AreEqual("Microsoft Foundry", runtime.GetProvider("foundry").DisplayName);
+    }
+
+    [TestMethod]
+    public async Task Foundry_token_provider_is_sent_as_bearer_on_chat_requests()
+    {
+        var authorization = new List<string?>();
+        var handler = new FakeHandler(r =>
+        {
+            authorization.Add(r.Headers.Authorization?.ToString());
+            return FakeHandler.Json("""{"id":"c1","object":"chat.completion","created":0,"model":"gpt-4.1","choices":[{"index":0,"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}""");
+        });
+        using var runtime = LocalAIRuntime.CreateBuilder()
+            .AddMicrosoftFoundry(new Uri("https://my-resource.services.ai.azure.com/openai/v1/"), tokenProvider: _ => ValueTask.FromResult<string?>("entra-token"))
+            .Build();
+        var provider = new OpenAICompatibleProvider(runtime.OpenAIEndpoints.Endpoints.Single(), new HttpClient(handler));
+
+        await provider.CreateChatClient("gpt-4.1").GetResponseAsync("hello");
+
+        Assert.AreEqual("Bearer entra-token", authorization.Single());
+    }
 }
 
 [TestClass]
