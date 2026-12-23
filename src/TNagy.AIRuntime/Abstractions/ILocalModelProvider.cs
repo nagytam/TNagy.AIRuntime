@@ -27,8 +27,24 @@ public interface ILocalModelProvider
     /// <summary>Lists the models the platform offers.</summary>
     Task<IReadOnlyList<LocalModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Lists the models the platform's own library offers for download, by name (for Ollama, the names the library page
+    /// shows; pulling a name fetches its default tag). The list is not checked against the network, so it can be older than the
+    /// library. Platforms without a library throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    Task<IReadOnlyList<string>> ListAvailableModelsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromException<IReadOnlyList<string>>(new NotSupportedException($"{DisplayName} has no model library to list."));
+
     /// <summary>Downloads a model, reporting progress until completion. Platforms that cannot download models throw <see cref="LocalAIException"/>.</summary>
     IAsyncEnumerable<PullProgress> PullModelAsync(string model, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pulls several models, one after another: the models in <paramref name="models"/>, or every model the library lists when it
+    /// is null. Models that are already installed are skipped. The run stops at the first error, including a full disk. See
+    /// <see cref="ModelDownloads.PullAllAsync"/>.
+    /// </summary>
+    IAsyncEnumerable<ModelPullEvent> PullModelsAsync(IEnumerable<string>? models = null, CancellationToken cancellationToken = default) =>
+        ModelDownloads.PullAllAsync(this, models, cancellationToken);
 
     /// <summary>Removes a model from local storage.</summary>
     Task DeleteModelAsync(string model, CancellationToken cancellationToken = default);

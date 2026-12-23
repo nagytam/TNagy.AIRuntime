@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Ollama/Catalog/ollama-models.txt" LogicalName="TNagy.AIRuntime.Ollama.Catalog.ollama-models.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TNagy.AIRuntime.Tests" />
   </ItemGroup>
 

@@ -117,6 +117,28 @@ var embedder = llama.CreateEmbeddingGenerator("nomic-embed-text-v1.5.Q8_0.gguf")
 
 Set `ServerArguments` for llama-server options, for example `-ngl 99` for GPU layers, `-c 8192` for context, and `--embeddings` for embedding models. A server started outside this library on the endpoint port is used as it is, when this library has no server running.
 
+### Downloading models from the library
+
+`ListAvailableModelsAsync` lists the models a provider's own library offers. For Ollama this is a bundled snapshot of the
+names on https://ollama.com/library (`src/TNagy.AIRuntime/Ollama/Catalog/ollama-models.txt`, 286 names on 2026-12-22); pulling a
+name fetches its default tag. Providers without a library throw `NotSupportedException`.
+
+The interface pulls in three ways: `PullModelAsync(name)` for one model, `PullModelsAsync(names)` for a list, and
+`PullModelsAsync()` for every model the library lists. The last two skip models already installed, one after another, and report progress per model. It stops at the
+first error, so a full disk ends the run. Each pull keeps the provider's disk check:
+
+```csharp
+var ollama = runtime.GetProvider("ollama");
+await foreach (var step in ollama.PullModelsAsync())           // every name in the library; no names = all
+{
+    if (!step.Skipped && step.Progress is { } p)
+        Console.WriteLine($"{step.Model}: {p.Status} {p.Fraction:P0}");
+}
+```
+
+The full library is many terabytes; pass a list of names to pull a subset. The IQ tester exposes this as `--list-available`,
+`--pull <name>` and `--pull-all`.
+
 ### Limits shared by all providers
 
 Providers can run side by side, so their memory use is summed. Set a limit on the builder and every load of the built-in local providers is checked against the total of all models loaded or loading through the runtime:
@@ -250,6 +272,23 @@ public sealed class NativeMacProvider : ILocalModelProvider
 
 var runtime = LocalAIRuntime.CreateBuilder().AddProvider(new NativeMacProvider()).Build();
 ```
+
+## IQ test results
+
+`tools/IqTester` is a command line app that asks each model the same 250 questions and estimates an IQ, with 100 as the
+average estimated human (the method is described in its [README](tools/IqTester/README.md)). Results of the 2026-12-22 run,
+on the local Ollama builds, are in [`tools/IqTester/results/iq-results-20261222.json`](tools/IqTester/results/iq-results-20261222.json):
+
+| Model | Size and quantisation | IQ | Right |
+|---|---|---|---|
+| qwen3.5:latest | 9.7B, Q4_K_M | 112 | 200 of 250 |
+| qwen3.5:4b | 4.7B, Q4_K_M | 105 | 188 of 250 |
+| qwen3.5:0.8b | 873M, Q8_0 | 65 | 103 of 250 |
+
+One run per model, with reasoning off. The human accuracy per question is an estimate, so the IQ is an estimate on that scale.
+
+The same results, with model metadata and the providers that could not be measured, are in the benchmark library:
+[`src/TNagy.AIRuntime.Benchmarks/Data/benchmarks.json`](src/TNagy.AIRuntime.Benchmarks/Data/benchmarks.json), read by `BenchmarkCatalog.Load()`.
 
 ## Build, test and publish
 
