@@ -143,15 +143,15 @@
       "category": "Intelligence",
       "benchmark": "IqTest",
       "score": 92,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
+      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
       "note": "158 of 250 questions right, MLX build, one model at a time",
       "details": {
         "ability": "-0.53",
         "percentile": "29.8",
         "correct": "158",
         "questions": "250",
-        "time": "00:06:05",
-        "resultFile": "iq-mlx-top3_20261223.json"
+        "time": "00:05:34",
+        "resultFile": "iq-mlx-top3-retry_20261223.json"
       }
     },
     {
@@ -159,16 +159,16 @@
       "version": "4bit",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 61,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
-      "note": "98 of 250 questions right, MLX build, one model at a time; 124 requests failed to send (counted as wrong), so this score is not a valid measurement",
+      "score": 106,
+      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
+      "note": "189 of 250 questions right, MLX build, one model at a time",
       "details": {
-        "ability": "-2.60",
-        "percentile": "0.5",
-        "correct": "98",
+        "ability": "0.42",
+        "percentile": "66.3",
+        "correct": "189",
         "questions": "250",
-        "time": "00:01:23",
-        "resultFile": "iq-mlx-top3_20261223.json"
+        "time": "00:05:37",
+        "resultFile": "iq-mlx-top3-retry_20261223.json"
       }
     },
     {
@@ -176,16 +176,16 @@
       "version": "4bit",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 40,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
-      "note": "44 of 250 questions right, MLX build, one model at a time; at the floor of the scale (≤ 40); 124 requests failed to send (counted as wrong), so this score is not a valid measurement",
+      "score": 61,
+      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
+      "note": "93 of 250 questions right, MLX build, one model at a time",
       "details": {
-        "ability": "-4.00",
-        "percentile": "0.0",
-        "correct": "44",
+        "ability": "-2.61",
+        "percentile": "0.5",
+        "correct": "93",
         "questions": "250",
-        "time": "00:00:38",
-        "resultFile": "iq-mlx-top3_20261223.json"
+        "time": "00:04:23",
+        "resultFile": "iq-mlx-top3-retry_20261223.json"
       }
     },
     {

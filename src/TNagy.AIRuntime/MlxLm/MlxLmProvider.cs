@@ -71,6 +71,9 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 {
     public const string ProviderId = "mlx-lm";
 
+    /// <summary>Retries of a chat request that fails in transport, unless the caller sets <see cref="ChatClientOptions.MaxRetries"/>.</summary>
+    internal const int MlxChatRetries = 2;
+
     private static readonly Regex RepositoryPattern = new(@"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant);
     private const string DownloadScript = "import sys\nfrom huggingface_hub import snapshot_download\nsnapshot_download(sys.argv[1])";
     private const string VersionScript = "import importlib.metadata as m\nprint(m.version('mlx-lm'))";
@@ -388,7 +391,10 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
             async ct =>
             {
                 var endpoint = await EnsureServerAsync(model, ct);
-                var maxRetries = ChatClientPipeline.ResolveMaxRetries(options, endpoint);
+                // mlx_lm.server sometimes closes a new connection without answering when a request follows the previous one
+                // at once. The server never handles such a request, so sending it again is safe. Loopback endpoints get no
+                // retries by default, so MLX sets its own.
+                var maxRetries = options?.MaxRetries ?? MlxChatRetries;
                 var inner = _chatClients.GetOrAdd(
                     $"{endpoint}|{model}|{maxRetries}",
                     _ => OpenAICompatibleClients.CreateChatClient(new Uri(endpoint, "v1/"), apiKey: null, model, maxRetries: maxRetries));
