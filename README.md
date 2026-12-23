@@ -276,8 +276,8 @@ var runtime = LocalAIRuntime.CreateBuilder().AddProvider(new NativeMacProvider()
 ## IQ test results
 
 `tools/IqTester` is a command line app that asks each model the same 250 questions and estimates an IQ, with 100 as the
-average estimated human (the method is described in its [README](tools/IqTester/README.md)). Results of the 2026-12-22 run,
-on the local Ollama builds, are in [`tools/IqTester/results/iq-results-20261222.json`](tools/IqTester/results/iq-results-20261222.json):
+average estimated human (the method is described in its [README](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/README.md)). Results of the 2026-12-22 run,
+on the local Ollama builds, are in [`tools/IqTester/results/iq-results-20261222.json`](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/results/iq-results-20261222.json):
 
 | Model | Size and quantisation | IQ | Right |
 |---|---|---|---|
@@ -288,7 +288,7 @@ on the local Ollama builds, are in [`tools/IqTester/results/iq-results-20261222.
 One run per model, with reasoning off. The human accuracy per question is an estimate, so the IQ is an estimate on that scale.
 
 The same results, with model metadata and the providers that could not be measured, are in the benchmark library:
-[`src/TNagy.AIRuntime.Benchmarks/Data/benchmarks.json`](src/TNagy.AIRuntime.Benchmarks/Data/benchmarks.json), read by `BenchmarkCatalog.Load()`.
+[`src/TNagy.AIRuntime/Benchmarks/Data/benchmarks.json`](https://github.com/nagytam/TNagy.AIRuntime/blob/main/src/TNagy.AIRuntime/Benchmarks/Data/benchmarks.json), read by `BenchmarkCatalog.Load()`.
 
 ## Build, test and publish
 
@@ -306,4 +306,4 @@ Tests use MSTest and Moq. The HTTP paths are tested against a fake `HttpMessageH
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/nagytam/TNagy.AIRuntime/blob/main/LICENSE).
