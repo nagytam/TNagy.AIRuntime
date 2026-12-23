@@ -31,11 +31,13 @@ public sealed record IqModelResult(
 /// </summary>
 public static class IqRunner
 {
+    /// <summary>The instruction that asks the model for one letter and nothing else.</summary>
     public const string SystemPrompt = "You are taking an IQ test. Reply with the letter of the one correct option and nothing else.";
 
     /// <summary>Consecutive failed requests (not timeouts) after which a model is treated as unable to take the test.</summary>
     private const int MaxConsecutiveFailures = 3;
 
+    /// <summary>The question as the model is asked it: its number, its text, and its lettered options.</summary>
     public static string Question(int index)
     {
         var item = IqBank.Items[index];
@@ -43,6 +45,7 @@ public static class IqRunner
         return $"Question {index + 1} of {IqBank.Items.Count}.\n{item.Question}\n{options}\nAnswer with the letter of the correct option.";
     }
 
+    /// <summary>Asks the model every question and scores its letter answers, stopping after three failures in a row.</summary>
     public static async Task<IqModelResult> RunAsync(
         ILocalModelProvider provider,
         LocalModelInfo model,
@@ -155,6 +158,7 @@ public static class IqRunner
             exchanges);
     }
 
+    /// <summary>A result that records a model which could not be scored, with the reason.</summary>
     public static IqModelResult Failed(ILocalModelProvider provider, LocalModelInfo model, TimeSpan took, string note) =>
         new(provider.DisplayName, model.Name, model.SizeBytes, model.Family, model.ParameterSize, model.Quantization,
             0, 0, 0, null, [], took, note, []);
