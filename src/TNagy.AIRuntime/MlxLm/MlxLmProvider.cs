@@ -73,6 +73,7 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 
     private static readonly Regex RepositoryPattern = new(@"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant);
     private const string DownloadScript = "import sys\nfrom huggingface_hub import snapshot_download\nsnapshot_download(sys.argv[1])";
+    private const string VersionScript = "import importlib.metadata as m\nprint(m.version('mlx-lm'))";
 
     private readonly MlxLmOptions _options;
     private readonly IProcessRunner _runner;
@@ -116,6 +117,7 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 
     private ResourceGovernor _governor = new(null);
     private string _owner = ProviderId;
+    private string? _version;
 
     void IGovernedProvider.AttachGovernor(ResourceGovernor governor, string ownerId)
     {
@@ -140,7 +142,8 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
     {
         var executable = ServerExecutable();
         var running = await ServerReadyAsync(cancellationToken);
-        return new ProviderStatus(Id, executable is not null, executable, running, Version: null, _endpoint);
+        var version = executable is null ? null : await InstalledVersionAsync(cancellationToken);
+        return new ProviderStatus(Id, executable is not null, executable, running, version, _endpoint);
     }
 
     /// <summary>Creates the virtual environment and installs mlx-lm with pip. Does nothing when mlx_lm.server is already present.</summary>
@@ -389,7 +392,7 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
                 var inner = _chatClients.GetOrAdd(
                     $"{endpoint}|{model}|{maxRetries}",
                     _ => OpenAICompatibleClients.CreateChatClient(new Uri(endpoint, "v1/"), apiKey: null, model, maxRetries: maxRetries));
-                return ChatClientPipeline.Decorate(inner, options, fallbackByDefault: false);
+                return new SpecialTokenChatClient(ChatClientPipeline.Decorate(inner, options, fallbackByDefault: false));
             },
             _idle);
     }
@@ -601,6 +604,26 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
 
         var inVenv = Path.Combine(Path.GetFullPath(_options.VirtualEnvironmentDirectory), "bin", "mlx_lm.server");
         return File.Exists(inVenv) ? inVenv : ExecutableLocator.FindOnPath("mlx_lm.server");
+    }
+
+    /// <summary>Version of the installed mlx-lm package, read once from the virtual environment's package metadata. Null when unknown.</summary>
+    private async Task<string?> InstalledVersionAsync(CancellationToken cancellationToken)
+    {
+        if (_version is not null)
+        {
+            return _version;
+        }
+
+        var python = VenvPythonIfInstalled();
+        if (python is null)
+        {
+            return null;
+        }
+
+        var result = await _runner.RunAsync(python, ["-c", VersionScript], cancellationToken);
+        var version = result.Succeeded ? result.StandardOutput.Trim() : string.Empty;
+        _version = version.Length > 0 ? version : null;
+        return _version;
     }
 
     private string? VenvPythonIfInstalled()
