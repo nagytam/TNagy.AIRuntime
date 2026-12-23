@@ -24,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Catalog/Data/models.xml" LogicalName="TNagy.AIRuntime.Catalog.Data.models.xml" />
     <EmbeddedResource Include="Ollama/Catalog/ollama-models.txt" LogicalName="TNagy.AIRuntime.Ollama.Catalog.ollama-models.txt" />
     <EmbeddedResource Include="Benchmarks/Data/benchmarks.json" LogicalName="TNagy.AIRuntime.Benchmarks.Data.benchmarks.json" />
     <EmbeddedResource Include="Benchmarks/Data/published-results.json" LogicalName="TNagy.AIRuntime.Benchmarks.Data.published-results.json" />
