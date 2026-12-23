@@ -12,7 +12,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/TNagy.AIRuntime/TNagy.AIRuntime.csproj" />
-    <ProjectReference Include="../../src/TNagy.AIRuntime.Benchmarks/TNagy.AIRuntime.Benchmarks.csproj" />
   </ItemGroup>
 
 </Project>
