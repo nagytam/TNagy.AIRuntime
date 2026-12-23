@@ -5,4 +5,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/TNagy.AIRuntime.Tests/TNagy.AIRuntime.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IqTester/IqTester.csproj" />
+  </Folder>
 </Solution>

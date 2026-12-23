@@ -201,6 +201,10 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
         }
     }
 
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<string>> ListAvailableModelsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(OllamaLibrary.Names);
+
     public async Task<IReadOnlyList<LocalModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureServerAsync(cancellationToken);

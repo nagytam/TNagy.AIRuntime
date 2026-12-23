@@ -1,35 +1,27 @@
 name: Publish NuGet
 
-# Runs only after the Build workflow has finished. It publishes only when that
-# build succeeded, was triggered by a push (not a pull request), and ran on main.
+# Runs on every push to main, which is every merge. It builds and tests the merged commit first and publishes only when
+# both succeed, so a broken commit is never published. Pull requests do not run it; the Build workflow validates them.
 #
-# Authentication uses NuGet trusted publishing (OIDC): no API key is stored in
-# GitHub. The nuget.org trusted publishing policy must match this repository,
-# this workflow file (publish-nuget.yml) and the "production" environment.
+# Authentication uses NuGet trusted publishing (OIDC): no API key is stored in GitHub. The nuget.org trusted publishing
+# policy must match this repository, this workflow file (publish-nuget.yml) and the "production" environment.
 on:
-  workflow_run:
-    workflows: [Build]
-    types: [completed]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     environment: production
     permissions:
       contents: read
       id-token: write   # required to request the GitHub OIDC token
     steps:
-      - name: Check out the built commit
+      - name: Check out the commit
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v4
@@ -37,10 +29,16 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Restore
-        run: dotnet restore src/TNagy.AIRuntime/TNagy.AIRuntime.csproj
+        run: dotnet restore TNagy.AIRuntime.slnx
+
+      - name: Build
+        run: dotnet build TNagy.AIRuntime.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test TNagy.AIRuntime.slnx --no-build -c Release
 
       - name: Pack
-        run: dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-restore -o ./nupkg -p:Version=0.0.0.${{ github.event.workflow_run.run_number }}
+        run: dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-build -o ./nupkg -p:Version=0.0.0.${{ github.run_number }}
 
       - name: Get short-lived NuGet API key via trusted publishing
         id: login
