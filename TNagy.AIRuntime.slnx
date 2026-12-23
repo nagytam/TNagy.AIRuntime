@@ -1,11 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TNagy.AIRuntime/TNagy.AIRuntime.csproj" />
-    <Project Path="src/TNagy.AIRuntime.Benchmarks/TNagy.AIRuntime.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TNagy.AIRuntime.Tests/TNagy.AIRuntime.Tests.csproj" />
-    <Project Path="tests/TNagy.AIRuntime.Benchmarks.Tests/TNagy.AIRuntime.Benchmarks.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/IqTester/IqTester.csproj" />
