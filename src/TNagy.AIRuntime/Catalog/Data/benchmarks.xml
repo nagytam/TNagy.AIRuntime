@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Benchmark results, kept apart from models.xml. Each score names the release it belongs to (model), the benchmark,
+  the value, and the source it was read from. asOf is the day the source showed the score; it is left out when the
+  source shows no date. Where a model has several variants on a leaderboard, the highest one is used and the variant
+  is written into the source name.
+-->
+<benchmarkFeed>
+  <!-- LMArena Text Arena, overall board, as shown on the snapshot dated 2026-11-22. Rating is the arena's Elo-style score. -->
+  <score model="google/gemini-4-carbon" benchmark="Arena text rating" value="1527" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="google/gemini-4-argon" benchmark="Arena text rating" value="1520" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="google/gemini-4-neon" benchmark="Arena text rating" value="1512" source="LMArena Text Arena (overall), variant xHigh" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="meta/muse-wonder" benchmark="Arena text rating" value="1512" source="LMArena Text Arena (overall), variant Max" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-opus-5.5" benchmark="Arena text rating" value="1507" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-fable-5" benchmark="Arena text rating" value="1504" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-opus-4.6" benchmark="Arena text rating" value="1503" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-fable-5.2" benchmark="Arena text rating" value="1502" source="LMArena Text Arena (overall), variant Max" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-fable-5.1" benchmark="Arena text rating" value="1502" source="LMArena Text Arena (overall), variant Max" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="anthropic/claude-opus-4.7" benchmark="Arena text rating" value="1501" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="google/gemini-3.8-flash" benchmark="Arena text rating" value="1498" source="LMArena Text Arena (overall), variant High" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="meta/muse-spark-1.3" benchmark="Arena text rating" value="1498" source="LMArena Text Arena (overall), variant Max" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <score model="meta/muse-spark-1.2" benchmark="Arena text rating" value="1493" source="LMArena Text Arena (overall), variant xHigh" sourceUrl="https://arena.ai/leaderboard/text" asOf="2026-11-22" />
+  <!-- Artificial Analysis Intelligence Index v5.0.2, read on 2026-12-17 from the models shown on the index page, for the
+       catalog models it names. The score is the index value (0 to 100) and the variant is the effort level the page shows.
+       The page shows no date for its scores, so asOf is left out. This score is also the intelligence of the release on the mind map. -->
+  <score model="anthropic/claude-fable-5.2" benchmark="Artificial Analysis Intelligence Index" value="64.8" source="Artificial Analysis Intelligence Index v5.0.2, variant Max, Default Fallback" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="openai/gpt-6.3-astra" benchmark="Artificial Analysis Intelligence Index" value="64.0" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="openai/gpt-6.2-astra" benchmark="Artificial Analysis Intelligence Index" value="62.2" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="google/gemini-4-neon" benchmark="Artificial Analysis Intelligence Index" value="61.5" source="Artificial Analysis Intelligence Index v5.0.2, variant Xhigh" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="google/gemini-4-carbon" benchmark="Artificial Analysis Intelligence Index" value="60.1" source="Artificial Analysis Intelligence Index v5.0.2, variant High" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="anthropic/claude-opus-5.5" benchmark="Artificial Analysis Intelligence Index" value="59.1" source="Artificial Analysis Intelligence Index v5.0.2, variant Max, Default Fallback" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="openai/gpt-6.2-sol" benchmark="Artificial Analysis Intelligence Index" value="57.3" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="anthropic/claude-sonnet-5.5" benchmark="Artificial Analysis Intelligence Index" value="54.7" source="Artificial Analysis Intelligence Index v5.0.2, variant Max, Default Fallback" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="google/gemini-4-hydrogen" benchmark="Artificial Analysis Intelligence Index" value="54.1" source="Artificial Analysis Intelligence Index v5.0.2, variant Xhigh" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="openai/gpt-6.1-terra" benchmark="Artificial Analysis Intelligence Index" value="51.4" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="meta/muse-wonder" benchmark="Artificial Analysis Intelligence Index" value="49.9" source="Artificial Analysis Intelligence Index v5.0.2, variant Full, Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="qwen/qwen4-max" benchmark="Artificial Analysis Intelligence Index" value="42.8" source="Artificial Analysis Intelligence Index v5.0.2" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="meta/muse-ember-1.1" benchmark="Artificial Analysis Intelligence Index" value="40.8" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="deepseek/deepseek-v4.1-flash-1214" benchmark="Artificial Analysis Intelligence Index" value="40.6" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="anthropic/claude-haiku-5.5" benchmark="Artificial Analysis Intelligence Index" value="36.5" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="x-ai/grok-4.7" benchmark="Artificial Analysis Intelligence Index" value="35.4" source="Artificial Analysis Intelligence Index v5.0.2, variant Xhigh" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="openai/gpt-6-luna" benchmark="Artificial Analysis Intelligence Index" value="27.9" source="Artificial Analysis Intelligence Index v5.0.2, variant Max" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="mistralai/mistral-large-4-0" benchmark="Artificial Analysis Intelligence Index" value="26.1" source="Artificial Analysis Intelligence Index v5.0.2, variant High" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <score model="qwen/qwen4-35b-a3b" benchmark="Artificial Analysis Intelligence Index" value="24.7" source="Artificial Analysis Intelligence Index v5.0.2, variant Xhigh" sourceUrl="https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index" />
+  <!-- IQ test of TNagy.AIRuntime (tools/IqTester): 250 questions in 10 areas, 100 is the average estimated human. Measured on the
+       local Ollama build qwen3.5:latest (9.7B, Q4_K_M), so the score belongs to that quantised build, not to the hosted release.
+       Result file: TNagy.AIRuntime tools/IqTester/results/iq-results-20261222.json. -->
+  <score model="qwen/qwen3.5-9b" benchmark="IQ test (100 = average human)" value="112" source="TNagy.AIRuntime IQ test, 250 questions, local Ollama build qwen3.5:latest (Q4_K_M)" asOf="2026-12-22" />
+</benchmarkFeed>
