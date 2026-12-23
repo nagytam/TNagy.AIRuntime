@@ -14,7 +14,13 @@
     <Authors>Tamas Nagy</Authors>
     <Description>Install, run and use local AI models (Ollama first) from .NET on Linux, Windows and macOS, with local package manager integration (winget, Homebrew).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The repository README is packed at the root of the package and shown on the NuGet package page. -->
+    <None Include="../../README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
