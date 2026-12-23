@@ -57,10 +57,10 @@ public class BenchmarkFeedTests
     [TestMethod]
     public void The_bundled_feed_adds_its_scores_to_the_bundled_releases()
     {
-        // The feed holds 13 Arena ratings, 19 Artificial Analysis scores and 1 IQ test score.
+        // The feed holds 13 Arena ratings, 21 Artificial Analysis scores and 1 IQ test score.
         var scores = BundledModelCatalog.Load().Publishers.SelectMany(publisher => publisher.Models).SelectMany(model => model.Benchmarks).ToList();
 
-        Assert.AreEqual(33, scores.Count);
+        Assert.AreEqual(35, scores.Count);
         Assert.IsTrue(scores.All(score => score.Source is not null));
     }
 
