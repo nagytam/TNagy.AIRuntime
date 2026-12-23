@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Catalog\Data\models.xml" LogicalName="TNagy.AIRuntime.Catalog.Data.models.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TNagy.AIRuntime.Tests" />
   </ItemGroup>
 
