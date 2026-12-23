@@ -22,6 +22,8 @@ internal static class ChatClientPipeline
     /// Wraps the inner client with the tool fallback and the reasoning effort. Function invocation is not added: tool calls
     /// stay with the application.
     /// </summary>
+    /// <param name="inner">The client that sends the requests.</param>
+    /// <param name="options">The caller's options. Null uses the defaults.</param>
     /// <param name="fallbackByDefault">The fallback default for the provider when the options do not say (true for Ollama).</param>
     public static IChatClient Decorate(IChatClient inner, ChatClientOptions? options, bool fallbackByDefault)
     {

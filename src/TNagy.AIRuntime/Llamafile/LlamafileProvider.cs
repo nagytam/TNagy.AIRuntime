@@ -278,7 +278,7 @@ public sealed class LlamafileProvider : ILocalModelProvider, IModelLifecycle, ID
             }
 
             File.Move(partial, target, overwrite: true);
-            if (!PlatformInfo.IsWindows)
+            if (!OperatingSystem.IsWindows())
             {
                 File.SetUnixFileMode(target,
                     UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |

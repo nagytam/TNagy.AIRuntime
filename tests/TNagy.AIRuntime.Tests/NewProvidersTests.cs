@@ -51,6 +51,48 @@ public class DockerModelRunnerProviderTests
     }
 
     [TestMethod]
+    public async Task Start_waits_until_the_runner_answers()
+    {
+        using var docker = new TempDirectory();
+        var dockerPath = docker.File("docker");
+        File.WriteAllText(dockerPath, "");
+        var runner = new Mock<IProcessRunner>();
+        runner.Setup(r => r.RunAsync(dockerPath, It.Is<IReadOnlyList<string>>(a => a.SequenceEqual(new[] { "model", "start-runner" })), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProcessResult(0, "", ""));
+        var answersFrom = 3;
+        var calls = 0;
+        var handler = new FakeHandler(_ => ++calls < answersFrom
+            ? throw new HttpRequestException("connection refused")
+            : FakeHandler.Json("""{"data":[]}"""));
+        var provider = new DockerModelRunnerProvider(
+            new DockerModelRunnerOptions { ExecutablePath = dockerPath, StartupTimeout = TimeSpan.FromSeconds(10) },
+            runner.Object,
+            new HttpClient(handler));
+
+        await provider.StartAsync();
+
+        runner.VerifyAll();
+        Assert.IsTrue(calls >= answersFrom);
+    }
+
+    [TestMethod]
+    public async Task Start_fails_when_the_runner_does_not_answer_within_the_startup_timeout()
+    {
+        using var docker = new TempDirectory();
+        var dockerPath = docker.File("docker");
+        File.WriteAllText(dockerPath, "");
+        var runner = new Mock<IProcessRunner>();
+        runner.Setup(r => r.RunAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProcessResult(0, "", ""));
+        var provider = new DockerModelRunnerProvider(
+            new DockerModelRunnerOptions { ExecutablePath = dockerPath, StartupTimeout = TimeSpan.FromMilliseconds(400) },
+            runner.Object,
+            new HttpClient(FakeHandler.Down()));
+
+        await Assert.ThrowsExceptionAsync<ProviderUnavailableException>(() => provider.StartAsync());
+    }
+
+    [TestMethod]
     public async Task Status_is_not_installed_without_docker()
     {
         var provider = new DockerModelRunnerProvider(

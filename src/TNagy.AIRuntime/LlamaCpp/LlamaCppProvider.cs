@@ -401,7 +401,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
 
     /// <summary>
     /// Returns a chat client for a model. Each request is routed to the server of that model; the server is started when it is
-    /// not running and <see cref="LlamaCppOptions.AutoStartServer"/> is true.
+    /// not running and <see cref="ManagedServerOptions.AutoStartServer"/> is true.
     /// </summary>
     public IChatClient CreateChatClient(string model, ChatClientOptions? options = null)
     {
@@ -706,7 +706,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
         }
     }
 
-    private string ModelsDirectory() => Path.GetFullPath(_options.ModelsDirectory);
+    private string ModelsDirectory() => Path.TrimEndingDirectorySeparator(Path.GetFullPath(_options.ModelsDirectory));
 
     /// <summary>Resolves a model name (a path relative to the models directory) or a full path to a file.</summary>
     private string ResolveModelPath(string model, bool mustExist)
@@ -728,7 +728,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     private void EnsureInsideModelsDirectory(string path)
     {
         var directory = ModelsDirectory();
-        if (!path.StartsWith(directory + Path.DirectorySeparatorChar, PlatformInfo.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        if (!PathSafety.IsInside(directory, path, PathSafety.PathComparison))
         {
             throw new LocalAIException($"'{path}' is outside the models directory '{directory}' and will not be deleted.");
         }
@@ -737,7 +737,7 @@ public sealed class LlamaCppProvider : ILocalModelProvider, IModelLifecycle, IDi
     private string DisplayNameOf(string path)
     {
         var directory = ModelsDirectory();
-        return path.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        return PathSafety.IsInside(directory, path, PathSafety.PathComparison)
             ? Path.GetRelativePath(directory, path)
             : Path.GetFileName(path);
     }

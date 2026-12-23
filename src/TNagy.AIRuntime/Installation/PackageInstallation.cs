@@ -11,6 +11,8 @@ internal static class PackageInstallation
     /// <param name="managers">Package managers in preference order.</param>
     /// <param name="packageIds">Package id per package manager name.</param>
     /// <param name="manualHint">Sentence that tells the user how to install by hand.</param>
+    /// <param name="logger">Receives the progress and failures of each package manager.</param>
+    /// <param name="cancellationToken">Cancels the install attempts.</param>
     public static async Task<InstallResult> InstallAsync(
         string displayName,
         Func<string?> locate,
