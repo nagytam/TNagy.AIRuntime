@@ -20,6 +20,9 @@ public sealed class DockerModelRunnerOptions
     /// <summary>Timeout for the status and model list requests.</summary>
     public TimeSpan ProbeTimeout { get; set; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>How long <see cref="DockerModelRunnerProvider.StartAsync"/> waits for the runner's API after starting the runner.</summary>
+    public TimeSpan StartupTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Logger for installation, start and model operations. Null logs nothing.</summary>
     public ILogger? Logger { get; set; }
 }
@@ -101,7 +104,10 @@ public sealed class DockerModelRunnerProvider : ILocalModelProvider, IDisposable
         return new InstallResult(true, "docker", "Installed Docker Model Runner.", docker);
     }
 
-    /// <summary>Makes sure the runner answers. When it does not, runs <c>docker model start-runner</c> and waits for the API.</summary>
+    /// <summary>
+    /// Makes sure the runner answers. When it does not, runs <c>docker model start-runner</c> and waits up to
+    /// <see cref="DockerModelRunnerOptions.StartupTimeout"/> for the API, which may come up a moment after the command returns.
+    /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         if (await _api.GetStatusAsync(cancellationToken) is { IsRunning: true })
@@ -120,7 +126,22 @@ public sealed class DockerModelRunnerProvider : ILocalModelProvider, IDisposable
                 Shorten(result.StandardError, result.StandardOutput));
         }
 
-        await _api.StartAsync(cancellationToken);
+        var deadline = DateTimeOffset.UtcNow + _options.StartupTimeout;
+        while (true)
+        {
+            if (await _api.GetStatusAsync(cancellationToken) is { IsRunning: true })
+            {
+                return;
+            }
+
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                throw new ProviderUnavailableException(
+                    $"Docker Model Runner did not answer at {_options.Endpoint} within {_options.StartupTimeout} after 'docker model start-runner'.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
+        }
     }
 
     public Task<IReadOnlyList<LocalModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>

@@ -420,7 +420,7 @@ public sealed class OllamaProvider : ILocalModelProvider, IModelLifecycle, IDisp
 
     /// <summary>
     /// Returns an <see cref="IChatClient"/> for the model. Before each request the client starts the server when
-    /// <see cref="OllamaOptions.AutoStartServer"/> is set, and it counts requests for <see cref="OllamaOptions.StopIfIdleAfter"/>.
+    /// <see cref="ManagedServerOptions.AutoStartServer"/> is set, and it counts requests for <see cref="ManagedServerOptions.StopIfIdleAfter"/>.
     /// </summary>
     public IChatClient CreateChatClient(string model, ChatClientOptions? options = null)
     {

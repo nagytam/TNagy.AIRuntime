@@ -658,6 +658,31 @@ public class LlamaCppProviderTests
     }
 
     [TestMethod]
+    public async Task Delete_works_when_the_models_directory_path_ends_with_a_separator()
+    {
+        using var dir = new TempDirectory();
+        File.WriteAllBytes(dir.File("m.gguf"), new byte[1]);
+        using var provider = Provider(dir.Path + Path.DirectorySeparatorChar);
+
+        await provider.DeleteModelAsync("m.gguf");
+
+        Assert.IsFalse(File.Exists(dir.File("m.gguf")));
+    }
+
+    [TestMethod]
+    public async Task Listed_model_names_are_relative_when_the_models_directory_path_ends_with_a_separator()
+    {
+        using var dir = new TempDirectory();
+        Directory.CreateDirectory(dir.File("sub"));
+        File.WriteAllBytes(dir.File(Path.Combine("sub", "m.gguf")), new byte[1]);
+        using var provider = Provider(dir.Path + Path.DirectorySeparatorChar);
+
+        var models = await provider.ListModelsAsync();
+
+        Assert.AreEqual(Path.Combine("sub", "m.gguf"), models.Single().Name);
+    }
+
+    [TestMethod]
     public async Task LoadModel_fails_for_missing_file_without_starting_anything()
     {
         using var dir = new TempDirectory();

@@ -1,5 +1,6 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using TNagy.AIRuntime.Internal;
 using ZstdSharp;
 
 namespace TNagy.AIRuntime.Installation;
@@ -36,7 +37,7 @@ internal static class ReleaseArchive
             return null;
         }
 
-        var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        var root = PathSafety.WithTrailingSeparator(destination);
         var target = Path.GetFullPath(Path.Combine(root, entryName.Replace('/', Path.DirectorySeparatorChar)));
         return target.StartsWith(root, StringComparison.Ordinal) ? target : null;
     }
@@ -44,7 +45,7 @@ internal static class ReleaseArchive
     /// <summary>Whether a symbolic link's resolved target stays inside the destination.</summary>
     private static bool IsInsideDestination(string destination, string linkTarget)
     {
-        var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        var root = PathSafety.WithTrailingSeparator(destination);
         return Path.GetFullPath(linkTarget).StartsWith(root, StringComparison.Ordinal);
     }
 

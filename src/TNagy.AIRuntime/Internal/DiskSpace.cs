@@ -69,7 +69,7 @@ internal static class DiskSpace
         return (models, partial);
     }
 
-    /// <summary>Throws when <paramref name="requiredBytes"/> plus the safety margin does not fit on the volume of <paramref name="path"/>.</summary>
+    /// <summary>Throws when <paramref name="requiredBytes"/> plus the safety margin does not fit on the volume of <paramref name="storage"/>.</summary>
     public static void Require(StorageInfo storage, long requiredBytes)
     {
         if (requiredBytes > 0 && storage.FreeBytes < requiredBytes + SafetyMarginBytes)

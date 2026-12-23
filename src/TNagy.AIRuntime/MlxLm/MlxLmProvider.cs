@@ -249,9 +249,9 @@ public sealed class MlxLmProvider : ILocalModelProvider, IModelLifecycle, IDispo
     public async Task DeleteModelAsync(string model, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
-        var hub = Path.GetFullPath(_options.HuggingFaceHubDirectory);
+        var hub = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_options.HuggingFaceHubDirectory));
         var folder = Path.Combine(hub, "models--" + model.Replace("/", "--", StringComparison.Ordinal));
-        if (!folder.StartsWith(hub + Path.DirectorySeparatorChar, PlatformInfo.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+        if (!PathSafety.IsInside(hub, folder, PathSafety.PathComparison)
             || !Directory.Exists(folder))
         {
             throw new LocalAIException($"Model '{model}' was not found in '{hub}'.");
