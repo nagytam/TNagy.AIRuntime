@@ -9,7 +9,9 @@
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>TNagy.AIRuntime</PackageId>
-    <Version>0.1.0</Version>
+    <!-- Versioned 0.0.0.{buildNo}. Pass the build number on the command line, for example -p:BuildNumber=27; the default is 26. -->
+    <BuildNumber Condition="'$(BuildNumber)' == ''">26</BuildNumber>
+    <Version>0.0.0.$(BuildNumber)</Version>
     <Authors>Tamas Nagy</Authors>
     <Description>Install, run and use local AI models (Ollama first) from .NET on Linux, Windows and macOS, with local package manager integration (winget, Homebrew).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

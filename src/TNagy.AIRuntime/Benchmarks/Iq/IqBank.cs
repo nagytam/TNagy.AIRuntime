@@ -21,6 +21,7 @@ public static class IqBank
     private const string Reading = "Reading and critical thinking";
     private const string Science = "Science and general knowledge";
 
+    /// <summary>The 250 questions, in a fixed order, so every model is scored on the same items.</summary>
     public static IReadOnlyList<IqItem> Items { get; } =
     [
         // Number series

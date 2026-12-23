@@ -27,8 +27,10 @@ public sealed record IqAreaScore(string Area, int Correct, int Total)
 /// </summary>
 public static class IqAreas
 {
+    /// <summary>The area names, in the order the bank lists them.</summary>
     public static IReadOnlyList<string> Names { get; } = IqBank.Items.Select(item => item.Area).Distinct().ToList();
 
+    /// <summary>The score in each area, for the answers given to the items.</summary>
     public static IReadOnlyList<IqAreaScore> Profile(IReadOnlyList<IqItem> items, IReadOnlyList<bool> correct)
     {
         ArgumentNullException.ThrowIfNull(items);
