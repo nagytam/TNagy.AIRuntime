@@ -9,6 +9,7 @@ A .NET 11 library to install, run, manage and use local AI models. Model access 
 - **mlx-lm** (macOS, Apple silicon only): installs mlx-lm into its own Python virtual environment, downloads Hugging Face models and runs one model at a time.
 - **Docker Model Runner** (Docker Desktop and Docker Engine): uses `docker model` to pull and remove models; chat and embeddings go through its OpenAI-compatible API.
 - **OpenAI-compatible endpoints** (LM Studio, vLLM, any `/v1` server): a mutable endpoint manager lets you add, change and remove endpoints at runtime.
+- **Microsoft Foundry** (cloud): uses the resource's OpenAI-compatible API, with an API key or a Microsoft Entra ID token. Registered as the endpoint `foundry`.
 
 ## Hardware requirements
 
@@ -193,6 +194,26 @@ runtime.OpenAIEndpoints.Add(openAI);
 // or, at build time, with a fixed key:
 var runtime = LocalAIRuntime.CreateBuilder().AddOpenAI(apiKey).Build();
 ```
+
+### Microsoft Foundry
+
+`AddMicrosoftFoundry` registers a Foundry resource's OpenAI-compatible API under the id `foundry`. Pass the resource's `/openai/v1/` base address. Use an API key, or a token provider that returns a Microsoft Entra ID access token (scope `https://ai.azure.com/.default`) for each request:
+
+```csharp
+var runtime = LocalAIRuntime.CreateBuilder()
+    .AddMicrosoftFoundry(new Uri("https://my-resource.services.ai.azure.com/openai/v1/"), apiKey)
+    .Build();
+
+// or with Microsoft Entra ID:
+var runtime = LocalAIRuntime.CreateBuilder()
+    .AddMicrosoftFoundry(endpoint, tokenProvider: async ct => await credential.GetTokenAsync(ct))
+    .Build();
+
+var foundry = runtime.GetProvider("foundry");
+IChatClient chat = foundry.CreateChatClient("my-deployment");   // a deployment name in Foundry
+```
+
+Model names are the deployment names in the Foundry resource. Foundry does not offer downloads through this library, so models are deployed in the Azure portal.
 
 ### Chat clients and their options
 

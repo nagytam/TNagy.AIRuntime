@@ -231,6 +231,23 @@ public sealed class LocalAIRuntimeBuilder
         return AddOpenAIEndpoint(new OpenAICompatibleOptions("openai", "OpenAI", new Uri("https://api.openai.com/v1/"), apiKey));
     }
 
+    /// <summary>
+    /// Adds Microsoft Foundry through its OpenAI-compatible API, with id "foundry". The endpoint is the resource's API base,
+    /// for example https://my-resource.services.ai.azure.com/openai/v1/. Authenticate with <paramref name="apiKey"/>, or pass
+    /// <paramref name="tokenProvider"/> to supply a Microsoft Entra ID access token (scope https://ai.azure.com/.default) for each request.
+    /// </summary>
+    public LocalAIRuntimeBuilder AddMicrosoftFoundry(Uri endpoint, string? apiKey = null, Func<CancellationToken, ValueTask<string?>>? tokenProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        return AddOpenAIEndpoint(new OpenAICompatibleOptions(FoundryProviderId, "Microsoft Foundry", endpoint, apiKey)
+        {
+            ApiKeyProvider = tokenProvider,
+        });
+    }
+
+    /// <summary>The id under which <see cref="AddMicrosoftFoundry"/> registers Microsoft Foundry.</summary>
+    public const string FoundryProviderId = "foundry";
+
     /// <summary>Adds an OpenAI-compatible endpoint. More can be added and changed on the runtime later through <see cref="LocalAIRuntime.OpenAIEndpoints"/>.</summary>
     public LocalAIRuntimeBuilder AddOpenAIEndpoint(OpenAICompatibleOptions options)
     {
