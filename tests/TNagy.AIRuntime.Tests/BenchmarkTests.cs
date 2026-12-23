@@ -85,7 +85,7 @@ public class BenchmarkTests
 
         var athene = catalog.For("athene-v2:latest").Single(entry => entry.Benchmark == BenchmarkName.IqTest);
         Assert.AreEqual(132, athene.Score);
-        Assert.AreEqual(8, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
+        Assert.AreEqual(11, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
     }
 
     [TestMethod]

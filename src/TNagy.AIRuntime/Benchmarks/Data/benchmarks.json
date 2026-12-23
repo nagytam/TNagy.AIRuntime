@@ -138,6 +138,57 @@
       }
     },
     {
+      "modelName": "mlx-community/Qwen2.5-Coder-7B-Instruct",
+      "version": "4bit",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 92,
+      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
+      "note": "158 of 250 questions right, MLX build, one model at a time",
+      "details": {
+        "ability": "-0.53",
+        "percentile": "29.8",
+        "correct": "158",
+        "questions": "250",
+        "time": "00:06:05",
+        "resultFile": "iq-mlx-top3_20261223.json"
+      }
+    },
+    {
+      "modelName": "mlx-community/Qwen3-4B-Instruct-2507",
+      "version": "4bit",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 61,
+      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
+      "note": "98 of 250 questions right, MLX build, one model at a time; 126 replies named no option, which counted as wrong",
+      "details": {
+        "ability": "-2.60",
+        "percentile": "0.5",
+        "correct": "98",
+        "questions": "250",
+        "time": "00:01:23",
+        "resultFile": "iq-mlx-top3_20261223.json"
+      }
+    },
+    {
+      "modelName": "mlx-community/Llama-3.2-1B-Instruct",
+      "version": "4bit",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 40,
+      "source": "measured: tools/IqTester/results/iq-mlx-top3_20261223.json",
+      "note": "44 of 250 questions right, MLX build, one model at a time; at the floor of the scale (≤ 40); 126 replies named no option, which counted as wrong",
+      "details": {
+        "ability": "-4.00",
+        "percentile": "0.0",
+        "correct": "44",
+        "questions": "250",
+        "time": "00:00:38",
+        "resultFile": "iq-mlx-top3_20261223.json"
+      }
+    },
+    {
       "modelName": "qwen3.5",
       "version": "9B",
       "category": "Knowledge",
