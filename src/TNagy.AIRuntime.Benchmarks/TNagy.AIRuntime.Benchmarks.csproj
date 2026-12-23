@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>TNagy.AIRuntime.Benchmarks</RootNamespace>
+    <AssemblyName>TNagy.AIRuntime.Benchmarks</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>TNagy.AIRuntime.Benchmarks</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Tamas Nagy</Authors>
+    <Description>Benchmark results for local AI models: a model, its version, a benchmark, a score, and the IQ test that measures them.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TNagy.AIRuntime\TNagy.AIRuntime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data/benchmarks.json" LogicalName="TNagy.AIRuntime.Benchmarks.Data.benchmarks.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TNagy.AIRuntime.Benchmarks.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,348 @@
+{
+  "asOf": "2026-12-23",
+  "entries": [
+    {
+      "modelName": "athene-v2",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 132,
+      "source": "measured: tools/IqTester/results/iq-athene-v2_latest.json",
+      "note": "227 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "2.10",
+        "percentile": "98.2",
+        "correct": "227",
+        "questions": "250",
+        "time": "01:29:26",
+        "resultFile": "iq-athene-v2_latest.json"
+      }
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 112,
+      "source": "measured: tools/IqTester/results/iq-qwen3.5_latest.json",
+      "note": "200 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "0.82",
+        "percentile": "79.4",
+        "correct": "200",
+        "questions": "250",
+        "time": "00:12:41",
+        "resultFile": "iq-qwen3.5_latest.json"
+      }
+    },
+    {
+      "modelName": "bespoke-minicheck",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 110,
+      "source": "measured: tools/IqTester/results/iq-bespoke-minicheck_latest.json",
+      "note": "194 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "0.65",
+        "percentile": "74.2",
+        "correct": "194",
+        "questions": "250",
+        "time": "00:08:19",
+        "resultFile": "iq-bespoke-minicheck_latest.json"
+      }
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4b",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 105,
+      "source": "measured: tools/IqTester/results/iq-qwen3.5_4b.json",
+      "note": "188 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "0.36",
+        "percentile": "64.1",
+        "correct": "188",
+        "questions": "250",
+        "time": "00:07:38",
+        "resultFile": "iq-qwen3.5_4b.json"
+      }
+    },
+    {
+      "modelName": "alfred",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 81,
+      "source": "measured: tools/IqTester/results/iq-alfred_latest.json",
+      "note": "137 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "-1.27",
+        "percentile": "10.2",
+        "correct": "137",
+        "questions": "250",
+        "time": "01:22:45",
+        "resultFile": "iq-alfred_latest.json"
+      }
+    },
+    {
+      "modelName": "aya",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 72,
+      "source": "measured: tools/IqTester/results/iq-aya_latest.json",
+      "note": "119 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "-1.90",
+        "percentile": "2.9",
+        "correct": "119",
+        "questions": "250",
+        "time": "00:12:08",
+        "resultFile": "iq-aya_latest.json"
+      }
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "0.8b",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 65,
+      "source": "measured: tools/IqTester/results/iq-qwen3.5_0.8b.json",
+      "note": "103 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "-2.33",
+        "percentile": "1.0",
+        "correct": "103",
+        "questions": "250",
+        "time": "00:02:12",
+        "resultFile": "iq-qwen3.5_0.8b.json"
+      }
+    },
+    {
+      "modelName": "bakllava",
+      "version": "latest",
+      "category": "Intelligence",
+      "benchmark": "IqTest",
+      "score": 64,
+      "source": "measured: tools/IqTester/results/iq-bakllava_latest.json",
+      "note": "99 of 250 questions right, Ollama build, one model at a time",
+      "details": {
+        "ability": "-2.38",
+        "percentile": "0.9",
+        "correct": "99",
+        "questions": "250",
+        "time": "00:14:51",
+        "resultFile": "iq-bakllava_latest.json"
+      }
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Knowledge",
+      "benchmark": "MmluPro",
+      "score": 82.5,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-9B (model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Knowledge",
+      "benchmark": "MmluRedux",
+      "score": 91.1,
+      "source": "https://huggingface.co/trymirai/Qwen3.5-9B-M (mirror of the model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Reasoning",
+      "benchmark": "GpqaDiamond",
+      "score": 81.7,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-9B (model card table)",
+      "note": "reported in thinking mode; DataLearner gives 78.91 for standard mode"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Knowledge",
+      "benchmark": "SuperGpqa",
+      "score": 58.2,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-9B (model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4B",
+      "category": "Knowledge",
+      "benchmark": "MmluPro",
+      "score": 79.1,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-4B (mirror of the model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4B",
+      "category": "Reasoning",
+      "benchmark": "GpqaDiamond",
+      "score": 76.2,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-4B (mirror of the model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4B",
+      "category": "Knowledge",
+      "benchmark": "SuperGpqa",
+      "score": 52.9,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-4B (mirror of the model card table)"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "0.8B",
+      "category": "Knowledge",
+      "benchmark": "MmluPro",
+      "score": 29.7,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-0.8b (model card table)",
+      "note": "non-thinking mode"
+    },
+    {
+      "modelName": "athene-v2",
+      "version": "72B",
+      "category": "Knowledge",
+      "benchmark": "MmluPro",
+      "score": 70.2,
+      "source": "https://llmrun.dev/model/nexusflow-athene-v2-chat/benchmarks",
+      "note": "aggregated by a third party (llmrun.dev), not Nexusflow's own figure"
+    },
+    {
+      "modelName": "bespoke-minicheck",
+      "version": "7B",
+      "category": "Factuality",
+      "benchmark": "LlmAggreFact",
+      "score": 77.4,
+      "source": "https://huggingface.co/bespokelabs/Bespoke-MiniCheck-7B",
+      "note": "vendor leaderboard figure, balanced accuracy averaged over 11 datasets"
+    },
+    {
+      "modelName": "all-minilm",
+      "version": "L6-v2",
+      "category": "Retrieval",
+      "benchmark": "MtebMean",
+      "score": 59.03,
+      "source": "https://www.codesota.com/embedding-models/sentence-transformers-all-minilm-l6-v2",
+      "note": "another listing gives 56.26 (MTEB-Arena metadata); MTEB versions differ"
+    }
+  ],
+  "models": [
+    {
+      "provider": "Ollama",
+      "name": "athene-v2:latest",
+      "family": "qwen2",
+      "parameters": "72.7B",
+      "quantization": "Q4_K_M",
+      "sizeBytes": 47415724821,
+      "contextLength": 32768,
+      "digest": "d14346ed7d55"
+    },
+    {
+      "provider": "Ollama",
+      "name": "qwen3.5:latest",
+      "family": "qwen35",
+      "parameters": "9.7B",
+      "quantization": "Q4_K_M",
+      "sizeBytes": 6594474711,
+      "contextLength": 262144,
+      "digest": "6488c96fa5fa"
+    },
+    {
+      "provider": "Ollama",
+      "name": "bespoke-minicheck:latest",
+      "family": "internlm2",
+      "parameters": "7.7B",
+      "quantization": "Q4_K_M",
+      "sizeBytes": 4712805061,
+      "contextLength": 32768,
+      "digest": "66607904c165"
+    },
+    {
+      "provider": "Ollama",
+      "name": "qwen3.5:4b",
+      "family": "qwen35",
+      "parameters": "4.7B",
+      "quantization": "Q4_K_M",
+      "sizeBytes": 3389983735,
+      "contextLength": 262144,
+      "digest": "2a654d98e6fb"
+    },
+    {
+      "provider": "Ollama",
+      "name": "alfred:latest",
+      "family": "falcon",
+      "parameters": "42B",
+      "quantization": "Q4_0",
+      "sizeBytes": 23808464805,
+      "contextLength": 2048,
+      "digest": "e46325710c52"
+    },
+    {
+      "provider": "Ollama",
+      "name": "aya:latest",
+      "family": "command-r",
+      "parameters": "8.0B",
+      "quantization": "F16",
+      "sizeBytes": 4797474880,
+      "contextLength": 8192,
+      "digest": "7ef8c4942023"
+    },
+    {
+      "provider": "Ollama",
+      "name": "qwen3.5:0.8b",
+      "family": "qwen35",
+      "parameters": "873.44M",
+      "quantization": "Q8_0",
+      "sizeBytes": 1041941492,
+      "contextLength": 262144,
+      "digest": "f1e6f0684a22"
+    },
+    {
+      "provider": "Ollama",
+      "name": "bakllava:latest",
+      "family": "llama",
+      "parameters": "7B",
+      "quantization": "Q4_0",
+      "sizeBytes": 4733352169,
+      "contextLength": 32768,
+      "digest": "3dd68bd4447c"
+    }
+  ],
+  "notMeasured": [
+    {
+      "provider": "llama.cpp",
+      "name": "llama.cpp",
+      "reason": "llama-server not installed; no GGUF model files"
+    },
+    {
+      "provider": "llamafile",
+      "name": "llamafile",
+      "reason": "not installed; no llamafile model files"
+    },
+    {
+      "provider": "mlx-lm",
+      "name": "mlx-lm",
+      "reason": "requires Apple silicon; this machine is x86-64 Linux"
+    },
+    {
+      "provider": "Docker Model Runner",
+      "name": "Docker Model Runner",
+      "reason": "docker model plugin missing; endpoint on port 12434 not reachable"
+    },
+    {
+      "provider": "OpenAI-compatible endpoints",
+      "name": "OpenAI-compatible endpoints",
+      "reason": "no server answering on ports 1234, 8000, 8080 or 8081"
+    },
+    {
+      "provider": "Ollama",
+      "name": "all-minilm:latest",
+      "reason": "embedding model: it refuses chat requests (HTTP 400), so the IQ test cannot score it"
+    }
+  ]
+}
