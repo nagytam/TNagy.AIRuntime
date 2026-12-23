@@ -19,6 +19,9 @@ public enum BenchmarkCategory
 
     /// <summary>Quality of text embeddings for search and similarity.</summary>
     Retrieval,
+
+    /// <summary>Writing code that passes tests: function completion, competitive programming and multi-language generation.</summary>
+    Coding,
 }
 
 /// <summary>The benchmarks this library knows about.</summary>
@@ -44,6 +47,30 @@ public enum BenchmarkName
 
     /// <summary>MTEB mean over the embedding tasks.</summary>
     MtebMean,
+
+    /// <summary>LiveCodeBench v6: recent competitive-programming problems, percent solved.</summary>
+    LiveCodeBenchV6,
+
+    /// <summary>OJBench: online-judge programming problems, percent solved.</summary>
+    OjBench,
+
+    /// <summary>HumanEval: Python function completion from docstrings, percent passing the tests.</summary>
+    HumanEval,
+
+    /// <summary>HumanEval+: HumanEval with more test cases (EvalPlus), percent passing.</summary>
+    HumanEvalPlus,
+
+    /// <summary>MBPP: short Python tasks from text descriptions, percent passing the tests.</summary>
+    Mbpp,
+
+    /// <summary>MBPP+: MBPP with more test cases (EvalPlus), percent passing.</summary>
+    MbppPlus,
+
+    /// <summary>MultiPL-E: HumanEval-style tasks translated into many languages, percent passing (average over languages).</summary>
+    MultiPlE,
+
+    /// <summary>Aider Polyglot: code edits in several languages that must pass the repository's tests, percent solved.</summary>
+    AiderPolyglot,
 }
 
 /// <summary>Display name, unit and the range a valid score can take, for each benchmark.</summary>
@@ -59,6 +86,14 @@ public static class BenchmarkInfo
         BenchmarkName.SuperGpqa => "SuperGPQA",
         BenchmarkName.LlmAggreFact => "LLM-AggreFact",
         BenchmarkName.MtebMean => "MTEB mean",
+        BenchmarkName.LiveCodeBenchV6 => "LiveCodeBench v6",
+        BenchmarkName.OjBench => "OJBench",
+        BenchmarkName.HumanEval => "HumanEval",
+        BenchmarkName.HumanEvalPlus => "HumanEval+",
+        BenchmarkName.Mbpp => "MBPP",
+        BenchmarkName.MbppPlus => "MBPP+",
+        BenchmarkName.MultiPlE => "MultiPL-E",
+        BenchmarkName.AiderPolyglot => "Aider Polyglot",
         _ => name.ToString(),
     };
 

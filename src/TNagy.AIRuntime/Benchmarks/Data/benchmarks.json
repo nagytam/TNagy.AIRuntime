@@ -280,6 +280,105 @@
       "score": 59.03,
       "source": "https://www.codesota.com/embedding-models/sentence-transformers-all-minilm-l6-v2",
       "note": "another listing gives 56.26 (MTEB-Arena metadata); MTEB versions differ"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Coding",
+      "benchmark": "LiveCodeBenchV6",
+      "score": 65.6,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-9B (model card table, Reasoning & Coding)",
+      "note": "reported in thinking mode, the card's default"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "9B",
+      "category": "Coding",
+      "benchmark": "OjBench",
+      "score": 29.2,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-9B (model card table, Reasoning & Coding)",
+      "note": "reported in thinking mode, the card's default"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4B",
+      "category": "Coding",
+      "benchmark": "LiveCodeBenchV6",
+      "score": 55.8,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-4B (model card table, Reasoning & Coding)",
+      "note": "reported in thinking mode, the card's default"
+    },
+    {
+      "modelName": "qwen3.5",
+      "version": "4B",
+      "category": "Coding",
+      "benchmark": "OjBench",
+      "score": 24.1,
+      "source": "https://huggingface.co/Qwen/Qwen3.5-4B (model card table, Reasoning & Coding)",
+      "note": "reported in thinking mode, the card's default"
+    },
+    {
+      "modelName": "mlx-community/Qwen3-4B-Instruct-2507",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "LiveCodeBenchV6",
+      "score": 35.1,
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 (model card, Coding rows, LiveCodeBench v6 25.02-25.05)",
+      "note": "Qwen's figure for the full-precision release; the 4-bit MLX build was not run on this benchmark"
+    },
+    {
+      "modelName": "mlx-community/Qwen3-4B-Instruct-2507",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "MultiPlE",
+      "score": 76.8,
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 (model card, Coding rows)",
+      "note": "Qwen's figure for the full-precision release; the 4-bit MLX build was not run on this benchmark"
+    },
+    {
+      "modelName": "mlx-community/Qwen3-4B-Instruct-2507",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "AiderPolyglot",
+      "score": 12.9,
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 (model card, Coding rows)",
+      "note": "Qwen's figure for the full-precision release; the 4-bit MLX build was not run on this benchmark. The non-thinking Qwen3-30B-A3B scores 24.4 on this row"
+    },
+    {
+      "modelName": "mlx-community/Qwen2.5-Coder-7B-Instruct",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "HumanEval",
+      "score": 88.4,
+      "source": "Qwen2.5-Coder technical report, arXiv 2409.12186 (instruct-model table, EvalPlus setting)",
+      "note": "Qwen's figure for the full-precision 7B instruct model; the 4-bit MLX build was not run on this benchmark"
+    },
+    {
+      "modelName": "mlx-community/Qwen2.5-Coder-7B-Instruct",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "HumanEvalPlus",
+      "score": 84.1,
+      "source": "Qwen2.5-Coder technical report, arXiv 2409.12186 (instruct-model table, EvalPlus setting)",
+      "note": "Qwen's figure for the full-precision 7B instruct model; the 4-bit MLX build was not run on this benchmark"
+    },
+    {
+      "modelName": "mlx-community/Qwen2.5-Coder-7B-Instruct",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "Mbpp",
+      "score": 83.5,
+      "source": "Qwen2.5-Coder technical report, arXiv 2409.12186 (instruct-model table, EvalPlus setting)",
+      "note": "Qwen's figure for the full-precision 7B instruct model; the 4-bit MLX build was not run on this benchmark"
+    },
+    {
+      "modelName": "mlx-community/Qwen2.5-Coder-7B-Instruct",
+      "version": "4bit",
+      "category": "Coding",
+      "benchmark": "MbppPlus",
+      "score": 71.7,
+      "source": "Qwen2.5-Coder technical report, arXiv 2409.12186 (instruct-model table, EvalPlus setting)",
+      "note": "Qwen's figure for the full-precision 7B instruct model; the 4-bit MLX build was not run on this benchmark"
     }
   ],
   "models": [

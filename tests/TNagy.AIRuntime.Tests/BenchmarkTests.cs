@@ -101,6 +101,29 @@ public class BenchmarkTests
     }
 
     [TestMethod]
+    public void The_bundled_catalog_holds_the_coding_results_with_their_sources()
+    {
+        var catalog = BenchmarkCatalog.Load();
+
+        var coding = catalog.Entries.Where(entry => entry.Category == BenchmarkCategory.Coding).ToList();
+        Assert.AreEqual(11, coding.Count);
+        Assert.IsTrue(coding.All(entry => !string.IsNullOrWhiteSpace(entry.Source)));
+
+        var qwen = catalog.For("qwen3.5:9B").Single(entry => entry.Benchmark == BenchmarkName.LiveCodeBenchV6 && entry.Version == "9B");
+        Assert.AreEqual(65.6, qwen.Score);
+        Assert.AreEqual(BenchmarkCategory.Coding, qwen.Category);
+    }
+
+    [TestMethod]
+    public void The_coding_benchmarks_have_their_display_names()
+    {
+        Assert.AreEqual("LiveCodeBench v6", BenchmarkName.LiveCodeBenchV6.DisplayName());
+        Assert.AreEqual("HumanEval+", BenchmarkName.HumanEvalPlus.DisplayName());
+        Assert.AreEqual("Aider Polyglot", BenchmarkName.AiderPolyglot.DisplayName());
+        Assert.AreEqual("%", BenchmarkName.Mbpp.Unit());
+    }
+
+    [TestMethod]
     public void The_bundled_catalog_lists_what_could_not_be_measured()
     {
         var catalog = BenchmarkCatalog.Load();
