@@ -38,7 +38,9 @@ jobs:
         run: dotnet test TNagy.AIRuntime.slnx --no-build -c Release
 
       - name: Pack
-        run: dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-build -o ./nupkg -p:Version=0.0.0.${{ github.run_number }}
+        run: |
+          dotnet pack src/TNagy.AIRuntime/TNagy.AIRuntime.csproj -c Release --no-build -o ./nupkg -p:Version=0.0.0.${{ github.run_number }}
+          dotnet pack src/TNagy.AIGameEngine/TNagy.AIGameEngine.csproj -c Release --no-build -o ./nupkg -p:Version=0.0.0.${{ github.run_number }}
 
       - name: Get short-lived NuGet API key via trusted publishing
         id: login

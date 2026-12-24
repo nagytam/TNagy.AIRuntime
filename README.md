@@ -328,3 +328,7 @@ Tests use MSTest and Moq. The HTTP paths are tested against a fake `HttpMessageH
 ## License
 
 MIT. See [LICENSE](https://github.com/nagytam/TNagy.AIRuntime/blob/main/LICENSE).
+
+## AIGameEngine
+
+The `TNagy.AIGameEngine` package describes a board game's rules and position to an AI model, asks for the next move and returns only legal moves. It plays chess, Go and eight more games. See [its README](src/TNagy.AIGameEngine/README.md).

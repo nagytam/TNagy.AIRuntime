@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TNagy.AIGameEngine/TNagy.AIGameEngine.csproj" />
     <Project Path="src/TNagy.AIRuntime/TNagy.AIRuntime.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TNagy.AIGameEngine.Tests/TNagy.AIGameEngine.Tests.csproj" />
     <Project Path="tests/TNagy.AIRuntime.Tests/TNagy.AIRuntime.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
