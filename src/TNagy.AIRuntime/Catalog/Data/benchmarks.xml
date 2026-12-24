@@ -46,8 +46,9 @@
        level. v5.1 is a newer version than the v5.0.2 scores above, so these two are not directly comparable with them. -->
   <score model="anthropic/claude-opus-5.6" benchmark="Artificial Analysis Intelligence Index" value="65" source="Artificial Analysis Intelligence Index v5.1, variant Max" sourceUrl="https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6" asOf="2026-12-21" />
   <score model="anthropic/claude-sonnet-5.6" benchmark="Artificial Analysis Intelligence Index" value="59" source="Artificial Analysis Intelligence Index v5.1, variant Max" sourceUrl="https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6" asOf="2026-12-21" />
-  <!-- IQ test of TNagy.AIRuntime (tools/IqTester): 250 questions in 10 areas, 100 is the average estimated human. Measured on the
+  <!-- IQ test of TNagy.AIRuntime (tools/IqTester): 250 questions in 10 areas (bank v1), 100 is the average estimated human. Measured on the
        local Ollama build qwen3.5:latest (9.7B, Q4_K_M), so the score belongs to that quantised build, not to the hosted release.
-       Result file: TNagy.AIRuntime tools/IqTester/results/iq-results-20261222.json. -->
+       Result file: TNagy.AIRuntime tools/IqTester/results/iq-results-20261222.json. The bank is now 300 questions in 12 areas (v2), so this
+       score is to be re-measured on v2. -->
   <score model="qwen/qwen3.5-9b" benchmark="IQ test (100 = average human)" value="112" source="TNagy.AIRuntime IQ test, 250 questions, local Ollama build qwen3.5:latest (Q4_K_M)" asOf="2026-12-22" />
 </benchmarkFeed>

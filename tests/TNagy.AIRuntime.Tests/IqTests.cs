@@ -6,9 +6,9 @@ namespace TNagy.AIRuntime.Benchmarks.Tests;
 public class IqTests
 {
     [TestMethod]
-    public void The_bank_has_250_questions_of_five_distinct_options_and_one_correct_answer()
+    public void The_bank_has_300_questions_of_five_distinct_options_and_one_correct_answer()
     {
-        Assert.AreEqual(250, IqBank.Items.Count);
+        Assert.AreEqual(300, IqBank.Items.Count);
         foreach (var item in IqBank.Items)
         {
             Assert.AreEqual(5, item.Options.Count, item.Question);
@@ -18,9 +18,11 @@ public class IqTests
     }
 
     [TestMethod]
-    public void The_bank_has_ten_areas_of_25_questions_each()
+    public void The_bank_has_twelve_areas_of_25_questions_each()
     {
-        Assert.AreEqual(10, IqAreas.Names.Count);
+        Assert.AreEqual(12, IqAreas.Names.Count);
+        StringAssert.Contains(string.Join("|", IqAreas.Names), "Spatial and physical reasoning");
+        StringAssert.Contains(string.Join("|", IqAreas.Names), "Social reasoning and practical common sense");
         foreach (var area in IqAreas.Names)
         {
             Assert.AreEqual(25, IqBank.Items.Count(item => item.Area == area), area);
@@ -120,8 +122,16 @@ public class IqTests
     [TestMethod]
     public void An_average_taker_scores_near_the_middle_of_the_scale()
     {
-        // Answers the items of average difficulty or easier, and misses the harder ones.
-        var marks = IqBank.Items.Select(item => item.Difficulty <= 0.5).ToList();
+        // Gets as many right as an average human is expected to (the sum of the estimated human accuracies), taking the
+        // easiest items first. The count is the average human's expected count, so the score should sit near 100.
+        var expected = (int)Math.Round(IqBank.Items.Sum(item => item.HumanAccuracy));
+        var easiest = IqBank.Items
+            .Select((item, index) => (item, index))
+            .OrderBy(pair => pair.item.Difficulty)
+            .Take(expected)
+            .Select(pair => pair.index)
+            .ToHashSet();
+        var marks = IqBank.Items.Select((_, index) => easiest.Contains(index)).ToList();
 
         var score = IqScore.Estimate(IqBank.Items, marks);
 

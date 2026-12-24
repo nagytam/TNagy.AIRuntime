@@ -1,12 +1,15 @@
 namespace TNagy.AIRuntime.Benchmarks.Iq;
 
 /// <summary>
-/// The fixed question bank: 250 questions in 10 areas of 25 each, five options and one correct answer per question. Every
+/// The fixed question bank: 300 questions in 12 areas of 25 each, five options and one correct answer per question. Every
 /// taker gets the same questions in the same order, so all models are scored on equal terms.
-/// The areas are: number series, matrices and patterns, analogies and classification, logic and deduction, arithmetic and word
-/// problems, algebra and geometry, probability and statistics, vocabulary, idioms and grammar, reading and critical thinking,
-/// and science and general knowledge. Each item's <see cref="IqItem.HumanAccuracy"/> is an estimate of how often average
-/// human test takers answer it correctly; those estimates set the difficulties, so that the average human scores 100.
+/// The first ten areas are: number series, matrices and patterns, analogies and classification, logic and deduction,
+/// arithmetic and word problems, algebra and geometry, probability and statistics, vocabulary, idioms and grammar, reading and
+/// critical thinking, and science and general knowledge. The last two areas, spatial and physical reasoning, and social
+/// reasoning and practical common sense, are ones where people clearly outperform language models: they rest on imagining and
+/// handling physical objects, reading unspoken meaning and judging everyday situations. Each item's
+/// <see cref="IqItem.HumanAccuracy"/> is an estimate of how often average human test takers answer it correctly; those
+/// estimates set the difficulties, so that the average human scores 100.
 /// </summary>
 public static class IqBank
 {
@@ -20,8 +23,10 @@ public static class IqBank
     private const string Vocabulary = "Vocabulary, idioms and grammar";
     private const string Reading = "Reading and critical thinking";
     private const string Science = "Science and general knowledge";
+    private const string Spatial = "Spatial and physical reasoning";
+    private const string Social = "Social reasoning and practical common sense";
 
-    /// <summary>The 250 questions, in a fixed order, so every model is scored on the same items.</summary>
+    /// <summary>The 300 questions, in a fixed order, so every model is scored on the same items.</summary>
     public static IReadOnlyList<IqItem> Items { get; } =
     [
         // Number series
@@ -293,6 +298,60 @@ public static class IqBank
         new("Which continent has the most sovereign countries?", ["Europe", "Asia", "Africa", "South America", "Oceania"], 2, 0.4, Science),
         new("What is the currency of Japan?", ["Won", "Yuan", "Yen", "Ringgit", "Baht"], 2, 0.8, Science),
         new("In which year did the French Revolution begin?", ["1689", "1756", "1776", "1789", "1815"], 3, 0.65, Science),
+
+        // Spatial and physical reasoning: items that rest on imagining or handling physical objects, where people do better
+        new("A cup sits upside down on a table with a coin underneath it. You lift the cup straight up and set it on a different table. Where is the coin now?", ["In the cup, on the new table", "Still on the original table", "In the cup, on the original table", "In your hand", "On the floor"], 1, 0.95, Spatial),
+        new("You face north. You turn 90 degrees to your right, then turn 180 degrees, then turn 90 degrees to your left. Which direction are you facing now?", ["North", "East", "South", "West", "Northeast"], 2, 0.93, Spatial),
+        new("Gears A and B mesh directly with each other. Gear A turns clockwise. Which way does gear B turn?", ["Clockwise", "Counterclockwise", "It does not turn", "Both ways", "It depends on the size of the gears"], 1, 0.93, Spatial),
+        new("Gears A, B and C sit in a line, each meshing with the next. Gear A turns clockwise. Which way does gear C turn?", ["Counterclockwise", "Clockwise", "It does not turn", "It cannot be determined", "Both ways"], 1, 0.88, Spatial),
+        new("A clock is seen reflected in a mirror and shows 2:00. What is the actual time on the clock?", ["2:00", "10:00", "4:00", "8:00", "12:10"], 1, 0.75, Spatial),
+        new("You tilt a glass of water resting on a table. How is the surface of the water oriented?", ["Tilted with the glass", "Horizontal", "Vertical", "Curved upward at the edges only", "It disappears"], 1, 0.95, Spatial),
+        new("You drop a ball inside a bus that is moving at a steady speed in a straight line. Where does the ball land relative to the bus?", ["Behind the point where you dropped it", "Directly below the point where you dropped it", "Ahead of the point where you dropped it", "On the back wall", "It floats"], 1, 0.85, Spatial),
+        new("On a map with north at the top, a river flows from the top-left corner to the bottom-right corner. In which general direction does it flow?", ["North-east", "South-east", "South-west", "North-west", "East"], 1, 0.9, Spatial),
+        new("You walk 10 metres south, then 10 metres east, then 10 metres north. Where are you relative to your starting point?", ["At the starting point", "10 metres east of it", "10 metres west of it", "10 metres south of it", "20 metres north of it"], 1, 0.9, Spatial),
+        new("You fold a sheet of paper in half and punch one hole through all of its layers near the fold. You then unfold the paper. How many holes are there?", ["0", "1", "2", "3", "4"], 2, 0.85, Spatial),
+        new("A loop of paper with a single half-twist (a Möbius strip) is cut along its whole length, down the middle. How many pieces result?", ["1", "2", "3", "4", "It cannot be cut"], 0, 0.45, Spatial),
+        new("A coin rolls once all the way around the rim of an identical coin lying flat on a table, without slipping. How many full turns does the rolling coin make about its own centre?", ["1", "2", "3", "4", "6"], 1, 0.35, Spatial),
+        new("A 3 by 3 by 3 cube is made of 27 small cubes, and the outside of the large cube is painted. How many small cubes have paint on exactly one face?", ["0", "6", "8", "12", "24"], 1, 0.55, Spatial),
+        new("A 3 by 3 grid of squares is drawn. How many squares of any size does it contain?", ["9", "10", "14", "16", "30"], 2, 0.4, Spatial),
+        new("Three cards are stacked: A on top, B in the middle, C at the bottom. The stack is turned over as one unit. Which card is now on top?", ["A", "B", "C", "It cannot be determined", "It depends on the face"], 2, 0.8, Spatial),
+        new("The lowercase letter 'b' is seen in a vertical mirror. Which lowercase letter does its reflection look like?", ["b", "d", "p", "q", "u"], 1, 0.8, Spatial),
+        new("The capital letter 'Z' is rotated 90 degrees clockwise on the page. Which letter does it now resemble?", ["Z", "N", "S", "2", "U"], 1, 0.5, Spatial),
+        new("Three coins lie in a row on a table: A, then B, then C, from your left to your right. A friend sits directly opposite you. Which coin is on the friend's left?", ["A", "B", "C", "None of them", "It cannot be known"], 2, 0.8, Spatial),
+        new("A coin lies flat on a table. You slide it across the table without lifting it. When it stops, how does it lie compared with the start?", ["The same side is up", "The opposite side is up", "It is standing on its edge", "It cannot be determined", "It has broken"], 0, 0.75, Spatial),
+        new("A cube stands balanced on a single corner on a flat table. How many of its faces touch the table?", ["0", "1", "2", "3", "4"], 0, 0.4, Spatial),
+        new("The hour hand of a clock points just past the 9, and the minute hand points at the 3. What is the time?", ["9:15", "9:45", "3:09", "2:45", "9:03"], 0, 0.6, Spatial),
+        new("You throw a ball straight up while sitting in a train moving at a steady speed. Where does the ball land, ignoring air resistance?", ["Behind you, toward the back of the train", "Back in your hand", "Ahead of you, toward the front of the train", "On the floor one metre behind you", "It cannot be predicted"], 1, 0.8, Spatial),
+        new("A standard right-hand screw is turned clockwise as seen from its head. In which direction does it move into a piece of wood?", ["Away from you, into the wood", "Toward you, out of the wood", "Sideways across the wood", "It does not move", "Upward"], 0, 0.7, Spatial),
+        new("A cup of water with an ice cube floating in it sits on a table. When the ice fully melts, what happens to the water level?", ["It rises", "It falls", "It stays the same", "It overflows", "It depends on the colour of the cup"], 2, 0.55, Spatial),
+        new("Looking at a standard die with 1 on top and 2 facing you, which number is on the face opposite the 2?", ["1", "3", "4", "5", "6"], 3, 0.7, Spatial),
+
+        // Social reasoning and practical common sense: reading unspoken meaning, everyday judgement and practical care
+        new("Maria tells her friend 'Nice haircut' after a haircut that looks bad, and the friend smiles. What is the most likely intent?", ["To deceive the friend for money", "Polite social kindness", "To insult the friend", "To ask for a favour", "To change the subject"], 1, 0.95, Social),
+        new("A waiter, after you have finished eating, sets the bill next to you without being asked and keeps standing nearby. What is he most likely signalling?", ["He wants you to order dessert", "He wants you to pay and leave soon", "He is offering a discount", "He is about to take your order", "He is a manager reviewing the table"], 1, 0.92, Social),
+        new("Jake says 'I'm fine' while slamming a door and avoiding eye contact. Which conclusion is most reasonable?", ["He is calm and happy", "He is probably upset", "He is asleep", "He is testing the door", "He is lying about the door"], 1, 0.92, Social),
+        new("A white shirt has a fresh stain and you have only water, a towel and dish soap. What is the best first step?", ["Rub it hard with a dry towel", "Blot it gently with cold water and a little soap", "Pour boiling water on it", "Iron it straight away", "Leave it in the sun for a week"], 1, 0.8, Social),
+        new("A colleague's emails repeatedly begin 'Per my last email...'. What tone does this phrase usually convey?", ["Warm gratitude", "Mild irritation or impatience", "Excited celebration", "A formal legal demand", "An apology"], 1, 0.85, Social),
+        new("A friend who forgot your birthday apologises sincerely. What is the most considerate response?", ["Ignore the apology completely", "Accept it, and say that it mattered to you", "Demand a gift", "Post about it online", "Call their boss"], 1, 0.9, Social),
+        new("Sarah says she wants to 'think about it' after you offer her a job. What is most likely?", ["She has accepted", "She is undecided and may decline", "She has already started working", "She will sign tomorrow", "She wants a pay rise immediately"], 1, 0.88, Social),
+        new("You arrive at a small dinner party with nothing, and the host has cooked for six. What is the most considerate next step?", ["Ask for a doggy bag", "Offer to help clear up, or bring a dish next time", "Leave early", "Criticise the food", "Ask for the wifi password first"], 1, 0.85, Social),
+        new("A door has a sign that says 'PULL' above a flat horizontal handle. What should you do?", ["Push the door", "Pull the handle", "Kick the door", "Slide the door sideways", "Wait for someone else"], 1, 0.95, Social),
+        new("Asked where to eat, a friend says 'Whatever you think is best', but sighs when you choose a restaurant. What does the sigh most likely indicate?", ["Full satisfaction", "Dissatisfaction, or not really agreeing", "Relief", "Excitement", "Hunger only"], 1, 0.92, Social),
+        new("A stranger on a train says 'Excuse me' and points at your bag, which is open. What is the most likely meaning?", ["They want to steal it", "Something is open or falling out, so check your bag", "They want your seat", "They are asking for the time", "They are selling tickets"], 1, 0.9, Social),
+        new("Your boss says 'We should look into that at some point' about a task with a deadline next week. How urgent is it to the boss?", ["Very urgent, needed today", "Not urgent, just a vague intention", "Already completed", "Cancelled", "Needs a legal review"], 1, 0.85, Social),
+        new("A pan of hot oil sits on a stove, with its handle sticking out over the edge of the counter, and a small child is nearby. What is the best immediate action?", ["Take a photo for later", "Turn the handle inward, out of the child's reach", "Turn the heat up to cook faster", "Tell the child to stop", "Leave it, since it is safe"], 1, 0.97, Social),
+        new("In a meeting, when a question is asked, two people keep glancing at a third without speaking. What is the likely situation?", ["They all agree", "The third person is expected to answer, or is being avoided", "They are asleep", "They are recording the meeting", "The third person is the boss's spouse"], 1, 0.8, Social),
+        new("An acquaintance says 'Drop by sometime' at the end of a chat. What is the usual meaning?", ["A firm appointment", "A vague friendly pleasantry, with no set time", "An order to visit", "A threat", "A recipe"], 1, 0.92, Social),
+        new("What is the best way to store raw chicken in a fridge so it does not contaminate other food?", ["Above the vegetables, uncovered", "On the bottom shelf in a sealed container", "On the door shelf", "Next to milk in an open bowl", "Beside ripe fruit"], 1, 0.8, Social),
+        new("Your neighbour's dog barks loudly at 3 am every night. Which first step is most sensible?", ["Throw something at the dog", "Politely talk to the neighbour about it", "Call the army", "Play loud music in return", "Move out immediately"], 1, 0.95, Social),
+        new("A group chat goes silent after you share some bad news. What is the most likely reason?", ["Everyone has left the chat", "They are taking it in or unsure what to say", "They have already solved the problem", "They are testing your phone", "The chat was deleted"], 1, 0.85, Social),
+        new("A friend says they are nervous before giving a speech. Which response is the most helpful?", ["Tell them they have no reason to be nervous", "Offer reassurance and ask what they most want to convey", "Laugh at them", "Change the subject to politics", "Tell them to cancel"], 1, 0.9, Social),
+        new("A jar's lid is stuck tight. Which practical trick is most likely to work?", ["Hit the lid with a hammer", "Run the lid under warm water, or use a rubber grip", "Pour boiling oil on it", "Pry the glass with a screwdriver", "Freeze the contents of the jar"], 1, 0.8, Social),
+        new("The car makes a grinding noise whenever you brake. What is the most sensible action?", ["Keep driving normally", "Stop safely and have the brakes checked", "Speed up to clear the brakes", "Switch off the engine on the motorway", "Remove the brake pads yourself at the roadside"], 1, 0.95, Social),
+        new("A coworker keeps presenting your work as their own in meetings. What is the best first step?", ["Sabotage their work in revenge", "Calmly raise it privately and clarify who did what", "Quit without a word", "Post about it online", "Say nothing for ever"], 1, 0.9, Social),
+        new("Ana arrives 40 minutes late to a job interview and has sent no message. What is the interviewer most likely to think?", ["Pleased to see her", "Concerned about her reliability", "Ready to hire her at once", "Unaware of the time", "Happy to reschedule at once"], 1, 0.9, Social),
+        new("After tasting a soup, a cook says it needs 'a bit more salt'. What does this mean?", ["The soup is too salty", "The soup is bland and needs more salt", "The soup is finished", "The soup has gone off", "The soup needs sugar"], 1, 0.88, Social),
+        new("A friend says 'We need to talk' with a serious face. What is most likely?", ["They want to plan a party", "They have something important or sensitive to discuss", "They lost a bet", "They want to lend you money", "They want you to leave"], 1, 0.95, Social),
     ];
 
     /// <summary>The letter of an option, from its index: 0 is A.</summary>

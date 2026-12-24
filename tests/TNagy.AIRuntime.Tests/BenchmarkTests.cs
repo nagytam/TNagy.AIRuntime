@@ -203,10 +203,10 @@ public class BenchmarkTests
 public class IqScoreTests
 {
     [TestMethod]
-    public void The_IQ_bank_has_250_questions_in_10_areas()
+    public void The_IQ_bank_has_300_questions_in_12_areas()
     {
-        Assert.AreEqual(250, IqBank.Items.Count);
-        Assert.AreEqual(10, IqAreas.Names.Count);
+        Assert.AreEqual(300, IqBank.Items.Count);
+        Assert.AreEqual(12, IqAreas.Names.Count);
     }
 
     [TestMethod]

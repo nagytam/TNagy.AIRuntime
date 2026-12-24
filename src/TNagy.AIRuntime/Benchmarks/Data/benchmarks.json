@@ -8,7 +8,7 @@
       "benchmark": "IqTest",
       "score": 132,
       "source": "measured: tools/IqTester/results/iq-athene-v2_latest.json",
-      "note": "227 of 250 questions right, Ollama build, one model at a time",
+      "note": "227 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "2.10",
         "percentile": "98.2",
@@ -25,7 +25,7 @@
       "benchmark": "IqTest",
       "score": 112,
       "source": "measured: tools/IqTester/results/iq-qwen3.5_latest.json",
-      "note": "200 of 250 questions right, Ollama build, one model at a time",
+      "note": "200 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "0.82",
         "percentile": "79.4",
@@ -42,7 +42,7 @@
       "benchmark": "IqTest",
       "score": 110,
       "source": "measured: tools/IqTester/results/iq-bespoke-minicheck_latest.json",
-      "note": "194 of 250 questions right, Ollama build, one model at a time",
+      "note": "194 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "0.65",
         "percentile": "74.2",
@@ -59,7 +59,7 @@
       "benchmark": "IqTest",
       "score": 105,
       "source": "measured: tools/IqTester/results/iq-qwen3.5_4b.json",
-      "note": "188 of 250 questions right, Ollama build, one model at a time",
+      "note": "188 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "0.36",
         "percentile": "64.1",
@@ -76,7 +76,7 @@
       "benchmark": "IqTest",
       "score": 81,
       "source": "measured: tools/IqTester/results/iq-alfred_latest.json",
-      "note": "137 of 250 questions right, Ollama build, one model at a time",
+      "note": "137 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-1.27",
         "percentile": "10.2",
@@ -93,7 +93,7 @@
       "benchmark": "IqTest",
       "score": 72,
       "source": "measured: tools/IqTester/results/iq-aya_latest.json",
-      "note": "119 of 250 questions right, Ollama build, one model at a time",
+      "note": "119 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-1.90",
         "percentile": "2.9",
@@ -110,7 +110,7 @@
       "benchmark": "IqTest",
       "score": 65,
       "source": "measured: tools/IqTester/results/iq-qwen3.5_0.8b.json",
-      "note": "103 of 250 questions right, Ollama build, one model at a time",
+      "note": "103 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-2.33",
         "percentile": "1.0",
@@ -127,7 +127,7 @@
       "benchmark": "IqTest",
       "score": 64,
       "source": "measured: tools/IqTester/results/iq-bakllava_latest.json",
-      "note": "99 of 250 questions right, Ollama build, one model at a time",
+      "note": "99 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-2.38",
         "percentile": "0.9",
@@ -144,7 +144,7 @@
       "benchmark": "IqTest",
       "score": 92,
       "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "158 of 250 questions right, MLX build, one model at a time",
+      "note": "158 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-0.53",
         "percentile": "29.8",
@@ -161,7 +161,7 @@
       "benchmark": "IqTest",
       "score": 106,
       "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "189 of 250 questions right, MLX build, one model at a time",
+      "note": "189 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "0.42",
         "percentile": "66.3",
@@ -178,7 +178,7 @@
       "benchmark": "IqTest",
       "score": 61,
       "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "93 of 250 questions right, MLX build, one model at a time",
+      "note": "93 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
       "details": {
         "ability": "-2.61",
         "percentile": "0.5",
