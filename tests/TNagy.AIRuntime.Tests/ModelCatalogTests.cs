@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TNagy.AIRuntime.Catalog;
 
@@ -150,6 +151,40 @@ public class ModelCatalogTests
         CollectionAssert.AllItemsAreUnique(publishers);
         CollectionAssert.AllItemsAreUnique(ids);
         Assert.IsTrue(catalog.Publishers.All(publisher => publisher.Source.Scheme == Uri.UriSchemeHttps));
+    }
+
+    [TestMethod]
+    public void Bundled_Catalog_DescriptionsArePlainAndComplete()
+    {
+        foreach (var model in BundledModelCatalog.Load().Publishers.SelectMany(publisher => publisher.Models))
+        {
+            Assert.IsFalse(model.Description.Contains("]("), $"{model.Id} has a markdown link in its description.");
+            Assert.IsFalse(model.Description.Contains('`'), $"{model.Id} has a code span in its description.");
+            Assert.IsFalse(model.Description.TrimEnd().EndsWith("...", StringComparison.Ordinal), $"{model.Id} has a truncated description.");
+        }
+    }
+
+    [TestMethod]
+    public void Bundled_Catalog_StatesOnlyAttributesTheReaderKnows()
+    {
+        // The reader ignores unknown attributes, so a misspelt one would silently lose its value.
+        var known = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "id", "name", "description", "inputs", "license", "contextWindowTokens", "releaseDate", "intelligence",
+            "inputPricePerMillion", "outputPricePerMillion", "maxOutputTokens", "knowledgeCutoff",
+            "supportsTools", "supportsReasoning", "parametersBillions",
+        };
+        using var stream = typeof(BundledModelCatalog).Assembly.GetManifestResourceStream("TNagy.AIRuntime.Catalog.Data.models.xml")
+            ?? throw new InvalidOperationException("The models.xml resource is missing.");
+
+        var unknown = XDocument.Load(stream).Descendants("model")
+            .SelectMany(model => model.Attributes())
+            .Select(attribute => attribute.Name.LocalName)
+            .Where(name => !known.Contains(name))
+            .Distinct()
+            .ToList();
+
+        Assert.IsEmpty(unknown);
     }
 
     private static Publisher Publisher(string name, params AiModel[] models) =>
