@@ -22,5 +22,4 @@ dotnet run --project tools/IqTester -- --out results/run.json      # result file
 ```
 
 The result file holds the scores of every scored model, best first, with the area profile and every exchange (question, reply,
-chosen option and outcome). Results of the 2026-12-22 run are in `results/iq-results-20261222.json`; that run used the 250-question bank (version 1). The
-benchmark database marks those scores for re-measurement on the 300-question bank.
+chosen option and outcome). Results of the 2026-12-24 run on the 300-question bank are in `results/iq-results-v2-20261224.json`.

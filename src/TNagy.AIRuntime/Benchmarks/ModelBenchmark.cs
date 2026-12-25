@@ -27,7 +27,7 @@ public enum BenchmarkCategory
 /// <summary>The benchmarks this library knows about.</summary>
 public enum BenchmarkName
 {
-    /// <summary>The 250-question IQ test in this library (100 = average estimated human).</summary>
+    /// <summary>The 300-question IQ test in this library (100 = average estimated human).</summary>
     IqTest,
 
     /// <summary>MMLU-Pro: harder multiple-choice knowledge questions, percent correct.</summary>
