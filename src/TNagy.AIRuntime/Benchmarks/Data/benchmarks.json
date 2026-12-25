@@ -2,23 +2,6 @@
   "asOf": "2026-12-23",
   "entries": [
     {
-      "modelName": "athene-v2",
-      "version": "latest",
-      "category": "Intelligence",
-      "benchmark": "IqTest",
-      "score": 132,
-      "source": "measured: tools/IqTester/results/iq-athene-v2_latest.json",
-      "note": "227 of 250 questions right, Ollama build, one model at a time; not re-measured on the 300-question bank (v2): the 16 GB Mac ran out of memory: llama-server was killed after 183 questions (HTTP 500); the score is the v1 (250-question) result",
-      "details": {
-        "ability": "2.10",
-        "percentile": "98.2",
-        "correct": "227",
-        "questions": "250",
-        "time": "01:29:26",
-        "resultFile": "iq-athene-v2_latest.json"
-      }
-    },
-    {
       "modelName": "qwen3.5",
       "version": "latest",
       "category": "Intelligence",
@@ -67,23 +50,6 @@
         "questions": "300",
         "time": "00:01:50",
         "resultFile": "iq-results-v2-20261224.json"
-      }
-    },
-    {
-      "modelName": "alfred",
-      "version": "latest",
-      "category": "Intelligence",
-      "benchmark": "IqTest",
-      "score": 81,
-      "source": "measured: tools/IqTester/results/iq-alfred_latest.json",
-      "note": "137 of 250 questions right, Ollama build, one model at a time; not re-measured on the 300-question bank (v2): every question timed out on the 16 GB Mac; the score is the v1 (250-question) result",
-      "details": {
-        "ability": "-1.27",
-        "percentile": "10.2",
-        "correct": "137",
-        "questions": "250",
-        "time": "01:22:45",
-        "resultFile": "iq-alfred_latest.json"
       }
     },
     {

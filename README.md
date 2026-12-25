@@ -296,15 +296,15 @@ var runtime = LocalAIRuntime.CreateBuilder().AddProvider(new NativeMacProvider()
 
 ## IQ test results
 
-`tools/IqTester` is a command line app that asks each model the same 250 questions and estimates an IQ, with 100 as the
-average estimated human (the method is described in its [README](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/README.md)). Results of the 2026-12-22 run,
-on the local Ollama builds, are in [`tools/IqTester/results/iq-results-20261222.json`](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/results/iq-results-20261222.json):
+`tools/IqTester` is a command line app that asks each model the same 300 questions and estimates an IQ, with 100 as the
+average estimated human (the method is described in its [README](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/README.md)). Results of the 2026-12-24 run,
+on the local Ollama builds, are in [`tools/IqTester/results/iq-results-v2-20261224.json`](https://github.com/nagytam/TNagy.AIRuntime/blob/main/tools/IqTester/results/iq-results-v2-20261224.json):
 
 | Model | Size and quantisation | IQ | Right |
 |---|---|---|---|
-| qwen3.5:latest | 9.7B, Q4_K_M | 112 | 200 of 250 |
-| qwen3.5:4b | 4.7B, Q4_K_M | 105 | 188 of 250 |
-| qwen3.5:0.8b | 873M, Q8_0 | 65 | 103 of 250 |
+| qwen3.5:latest | 9.7B, Q4_K_M | 113 | 245 of 300 |
+| qwen3.5:4b | 4.7B, Q4_K_M | 104 | 226 of 300 |
+| qwen3.5:0.8b | 873M, Q8_0 | 67 | 135 of 300 |
 
 One run per model, with reasoning off. The human accuracy per question is an estimate, so the IQ is an estimate on that scale.
 

@@ -83,9 +83,10 @@ public class BenchmarkTests
     {
         var catalog = BenchmarkCatalog.Load();
 
-        var athene = catalog.For("athene-v2:latest").Single(entry => entry.Benchmark == BenchmarkName.IqTest);
-        Assert.AreEqual(132, athene.Score);
-        Assert.AreEqual(11, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
+        var qwen = catalog.For("qwen3.5:latest").Single(entry => entry.Benchmark == BenchmarkName.IqTest && entry.Version == "latest");
+        Assert.AreEqual(113, qwen.Score);
+        Assert.AreEqual(9, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
+        Assert.IsTrue(catalog.Entries.Where(entry => entry.Benchmark == BenchmarkName.IqTest).All(entry => entry.Details!["questions"] == "300"));
     }
 
     [TestMethod]
@@ -160,7 +161,7 @@ public class BenchmarkTests
     {
         var catalog = BenchmarkCatalog.Load();
 
-        Assert.AreEqual(132, catalog.Best(BenchmarkName.IqTest)!.Score);
+        Assert.AreEqual(113, catalog.Best(BenchmarkName.IqTest)!.Score);
         Assert.AreEqual(82.5, catalog.Best(BenchmarkName.MmluPro)!.Score);
     }
 
