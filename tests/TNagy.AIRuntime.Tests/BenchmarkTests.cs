@@ -138,10 +138,10 @@ public class BenchmarkTests
         var catalog = BenchmarkCatalog.Load();
 
         var qwen = catalog.For("qwen3.5:latest").Single(entry => entry.Benchmark == BenchmarkName.IqTest && entry.Version == "latest");
-        Assert.AreEqual("0.82", qwen.Details!["ability"]);
-        Assert.AreEqual("79.4", qwen.Details["percentile"]);
-        Assert.AreEqual("200", qwen.Details!["correct"]);
-        Assert.AreEqual("250", qwen.Details!["questions"]);
+        Assert.AreEqual("0.84", qwen.Details!["ability"]);
+        Assert.AreEqual("80.0", qwen.Details["percentile"]);
+        Assert.AreEqual("245", qwen.Details!["correct"]);
+        Assert.AreEqual("300", qwen.Details!["questions"]);
     }
 
     [TestMethod]

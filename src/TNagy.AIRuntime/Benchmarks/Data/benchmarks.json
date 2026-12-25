@@ -8,7 +8,7 @@
       "benchmark": "IqTest",
       "score": 132,
       "source": "measured: tools/IqTester/results/iq-athene-v2_latest.json",
-      "note": "227 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "note": "227 of 250 questions right, Ollama build, one model at a time; not re-measured on the 300-question bank (v2): the 16 GB Mac ran out of memory: llama-server was killed after 183 questions (HTTP 500); the score is the v1 (250-question) result",
       "details": {
         "ability": "2.10",
         "percentile": "98.2",
@@ -23,16 +23,16 @@
       "version": "latest",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 112,
-      "source": "measured: tools/IqTester/results/iq-qwen3.5_latest.json",
-      "note": "200 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 113,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "245 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "0.82",
-        "percentile": "79.4",
-        "correct": "200",
-        "questions": "250",
-        "time": "00:12:41",
-        "resultFile": "iq-qwen3.5_latest.json"
+        "ability": "0.84",
+        "percentile": "80.0",
+        "correct": "245",
+        "questions": "300",
+        "time": "00:02:34",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -40,16 +40,16 @@
       "version": "latest",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 110,
-      "source": "measured: tools/IqTester/results/iq-bespoke-minicheck_latest.json",
-      "note": "194 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 109,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "235 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "0.65",
-        "percentile": "74.2",
-        "correct": "194",
-        "questions": "250",
-        "time": "00:08:19",
-        "resultFile": "iq-bespoke-minicheck_latest.json"
+        "ability": "0.57",
+        "percentile": "71.6",
+        "correct": "235",
+        "questions": "300",
+        "time": "00:03:01",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -57,16 +57,16 @@
       "version": "4b",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 105,
-      "source": "measured: tools/IqTester/results/iq-qwen3.5_4b.json",
-      "note": "188 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 104,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "226 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "0.36",
-        "percentile": "64.1",
-        "correct": "188",
-        "questions": "250",
-        "time": "00:07:38",
-        "resultFile": "iq-qwen3.5_4b.json"
+        "ability": "0.24",
+        "percentile": "59.5",
+        "correct": "226",
+        "questions": "300",
+        "time": "00:01:50",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -76,7 +76,7 @@
       "benchmark": "IqTest",
       "score": 81,
       "source": "measured: tools/IqTester/results/iq-alfred_latest.json",
-      "note": "137 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "note": "137 of 250 questions right, Ollama build, one model at a time; not re-measured on the 300-question bank (v2): every question timed out on the 16 GB Mac; the score is the v1 (250-question) result",
       "details": {
         "ability": "-1.27",
         "percentile": "10.2",
@@ -91,16 +91,16 @@
       "version": "latest",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 72,
-      "source": "measured: tools/IqTester/results/iq-aya_latest.json",
-      "note": "119 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 73,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "147 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "-1.90",
-        "percentile": "2.9",
-        "correct": "119",
-        "questions": "250",
-        "time": "00:12:08",
-        "resultFile": "iq-aya_latest.json"
+        "ability": "-1.79",
+        "percentile": "3.7",
+        "correct": "147",
+        "questions": "300",
+        "time": "00:01:33",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -108,16 +108,16 @@
       "version": "0.8b",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 65,
-      "source": "measured: tools/IqTester/results/iq-qwen3.5_0.8b.json",
-      "note": "103 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 67,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "135 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "-2.33",
-        "percentile": "1.0",
-        "correct": "103",
-        "questions": "250",
-        "time": "00:02:12",
-        "resultFile": "iq-qwen3.5_0.8b.json"
+        "ability": "-2.20",
+        "percentile": "1.4",
+        "correct": "135",
+        "questions": "300",
+        "time": "00:00:40",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -125,16 +125,16 @@
       "version": "latest",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 64,
-      "source": "measured: tools/IqTester/results/iq-bakllava_latest.json",
-      "note": "99 of 250 questions right, Ollama build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 66,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "124 of 300 questions right, Ollama build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "-2.38",
-        "percentile": "0.9",
-        "correct": "99",
-        "questions": "250",
-        "time": "00:14:51",
-        "resultFile": "iq-bakllava_latest.json"
+        "ability": "-2.27",
+        "percentile": "1.2",
+        "correct": "124",
+        "questions": "300",
+        "time": "00:02:49",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -142,16 +142,16 @@
       "version": "4bit",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 92,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "158 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 91,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "192 of 300 questions right, MLX build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "-0.53",
-        "percentile": "29.8",
-        "correct": "158",
-        "questions": "250",
-        "time": "00:05:34",
-        "resultFile": "iq-mlx-top3-retry_20261223.json"
+        "ability": "-0.62",
+        "percentile": "26.8",
+        "correct": "192",
+        "questions": "300",
+        "time": "00:06:26",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -159,16 +159,16 @@
       "version": "4bit",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 106,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "189 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 105,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "229 of 300 questions right, MLX build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "0.42",
-        "percentile": "66.3",
-        "correct": "189",
-        "questions": "250",
-        "time": "00:05:37",
-        "resultFile": "iq-mlx-top3-retry_20261223.json"
+        "ability": "0.35",
+        "percentile": "63.7",
+        "correct": "229",
+        "questions": "300",
+        "time": "00:06:32",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
@@ -176,16 +176,16 @@
       "version": "4bit",
       "category": "Intelligence",
       "benchmark": "IqTest",
-      "score": 61,
-      "source": "measured: tools/IqTester/results/iq-mlx-top3-retry_20261223.json",
-      "note": "93 of 250 questions right, MLX build, one model at a time; measured on the 250-question bank (v1) before the 300-question revision, to be re-measured",
+      "score": 62,
+      "source": "measured: tools/IqTester/results/iq-results-v2-20261224.json",
+      "note": "118 of 300 questions right, MLX build, one model at a time; 300-question bank (v2)",
       "details": {
-        "ability": "-2.61",
-        "percentile": "0.5",
-        "correct": "93",
-        "questions": "250",
-        "time": "00:04:23",
-        "resultFile": "iq-mlx-top3-retry_20261223.json"
+        "ability": "-2.51",
+        "percentile": "0.6",
+        "correct": "118",
+        "questions": "300",
+        "time": "00:05:06",
+        "resultFile": "iq-results-v2-20261224.json"
       }
     },
     {
