@@ -85,7 +85,7 @@ public class BenchmarkTests
 
         var qwen = catalog.For("qwen3.5:latest").Single(entry => entry.Benchmark == BenchmarkName.IqTest && entry.Version == "latest");
         Assert.AreEqual(113, qwen.Score);
-        Assert.AreEqual(9, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
+        Assert.AreEqual(10, catalog.Entries.Count(entry => entry.Benchmark == BenchmarkName.IqTest));
         Assert.IsTrue(catalog.Entries.Where(entry => entry.Benchmark == BenchmarkName.IqTest).All(entry => entry.Details!["questions"] == "300"));
     }
 
