@@ -46,6 +46,22 @@
        level. v5.1 is a newer version than the v5.0.2 scores above, so these two are not directly comparable with them. -->
   <score model="anthropic/claude-opus-5.6" benchmark="Artificial Analysis Intelligence Index" value="65" source="Artificial Analysis Intelligence Index v5.1, variant Max" sourceUrl="https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6" asOf="2026-12-21" />
   <score model="anthropic/claude-sonnet-5.6" benchmark="Artificial Analysis Intelligence Index" value="59" source="Artificial Analysis Intelligence Index v5.1, variant Max" sourceUrl="https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6" asOf="2026-12-21" />
+  <!-- Coding benchmarks. Terminal-Bench 4.1 from the Vals.ai leaderboard, run with the mini-SWE-agent harness (average of three runs), as shown on
+       2026-12-22. Vals.ai's leaderboard is the one source here that covers the frontier models on the same harness. -->
+  <score model="openai/gpt-6.3-astra" benchmark="Terminal-Bench 4.1" value="71.72" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="anthropic/claude-opus-5.6" benchmark="Terminal-Bench 4.1" value="67.17" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="anthropic/claude-fable-5.2" benchmark="Terminal-Bench 4.1" value="66.16" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="openai/gpt-6.2-astra" benchmark="Terminal-Bench 4.1" value="65.66" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="anthropic/claude-sonnet-5.6" benchmark="Terminal-Bench 4.1" value="62.63" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="google/gemini-4-carbon" benchmark="Terminal-Bench 4.1" value="64.14" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="google/gemini-4-neon" benchmark="Terminal-Bench 4.1" value="63.64" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <score model="google/gemini-4-hydrogen" benchmark="Terminal-Bench 4.1" value="53.53" source="Vals.ai Terminal-Bench 4.1, mini-SWE-agent harness, avg@3" sourceUrl="https://www.vals.ai/benchmarks/terminal-bench-4-1" asOf="2026-12-22" />
+  <!-- SWE-bench Pro and SWE-bench Verified, as llm-stats.com lists them on 2026-12-27. These scores are self-reported by the model makers and not verified by the
+       site, and the page gives no effort setting. Scale AI's standardized public board gives different values for some models, so these are not comparable with it. -->
+  <score model="anthropic/claude-fable-5.2" benchmark="SWE-bench Pro" value="93.0" source="llm-stats.com SWE-bench Pro, self-reported" sourceUrl="https://llm-stats.com/benchmarks/swe-bench-pro" asOf="2026-12-27" />
+  <score model="anthropic/claude-fable-5" benchmark="SWE-bench Pro" value="80.0" source="llm-stats.com SWE-bench Pro, self-reported" sourceUrl="https://llm-stats.com/benchmarks/swe-bench-pro" asOf="2026-12-27" />
+  <score model="openai/gpt-5.5" benchmark="SWE-bench Pro" value="58.6" source="llm-stats.com SWE-bench Pro, self-reported" sourceUrl="https://llm-stats.com/benchmarks/swe-bench-pro" asOf="2026-12-27" />
+  <score model="anthropic/claude-fable-5" benchmark="SWE-bench Verified" value="95.0" source="llm-stats.com SWE-bench Verified, self-reported" sourceUrl="https://llm-stats.com/benchmarks/swe-bench-verified" asOf="2026-12-27" />
   <!-- IQ test of TNagy.AIRuntime (tools/IqTester): 300 questions in 12 areas (bank v2), 100 is the average estimated human. Measured on the
        local Ollama build qwen3.5:latest (9.7B, Q4_K_M), so the score belongs to that quantised build, not to the hosted release.
        Result file: TNagy.AIRuntime tools/IqTester/results/iq-results-v2-20261224.json. -->
