@@ -3,8 +3,8 @@ using Microsoft.Extensions.AI;
 namespace TNagy.AIRuntime;
 
 /// <summary>
-/// Options for the chat client a provider returns. Null members use the provider's defaults. The library never runs tool
-/// calls: the application does that, and these options only decide how requests are sent.
+/// Options for the chat client a provider returns. Null members use the provider's defaults. By default the library does not
+/// run tool calls: the application does that. <see cref="RunToolCalls"/> lets the library run them instead.
 /// </summary>
 public sealed class ChatClientOptions
 {
@@ -26,4 +26,17 @@ public sealed class ChatClientOptions
     /// context length. Null is true for Ollama and false for other endpoints.
     /// </summary>
     public bool? RetryWithoutToolsOnServerError { get; set; }
+
+    /// <summary>
+    /// Tools the model may call on every request, for example <see cref="Mcp.McpToolSet.Tools"/>. A tool already set on a
+    /// request with the same name is not added twice. Null or empty adds no tools.
+    /// </summary>
+    public IReadOnlyList<AITool>? Tools { get; set; }
+
+    /// <summary>
+    /// When true, the library runs the tool calls the model makes and sends the results back, until the model answers
+    /// without a tool call. Tools come from <see cref="Tools"/> and from the request. Null or false leaves tool calls to the
+    /// application.
+    /// </summary>
+    public bool? RunToolCalls { get; set; }
 }

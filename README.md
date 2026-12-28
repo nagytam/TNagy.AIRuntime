@@ -232,7 +232,32 @@ var chat = ollama.CreateChatClient("qwen3:8b", new ChatClientOptions
 - **Retries** on a loopback server default to none: a model that is still loading answers with an error at once, and the fallback below needs that first answer.
 - **Fallback without tools.** Ollama refuses some requests with HTTP 500 (a model template that cannot render tool definitions) or 400 (the tool definitions exceed the context length, which the OpenAI-compatible endpoint cannot raise per request). With the fallback on, a request with tools that gets 400 or 500 is sent again without tools, so the answer still comes, without tool calling. The streaming path gets the same fallback.
 
-The library does not run tool calls. The clients are plain `IChatClient`s without function invocation, so the application handles tool calls.
+By default the library does not run tool calls: the clients are plain `IChatClient`s without function invocation, so the application handles them. Set `RunToolCalls = true` to have the library run them (see MCP servers below).
+
+### MCP servers
+
+`TNagy.AIRuntime.Mcp` connects to [Model Context Protocol](https://modelcontextprotocol.io) servers and offers their tools to a model. Servers are started as local processes (stdio) or reached over Streamable HTTP:
+
+```csharp
+await using var tools = await McpToolSet.ConnectAsync(new[]
+{
+    McpServerOptions.Stdio("files", "npx", "-y", "@modelcontextprotocol/server-filesystem", @"D:\notes"),
+    McpServerOptions.Http("search", new Uri("https://mcp.example.com/mcp"))
+        .WithHeaders(new Dictionary<string, string> { ["Authorization"] = "Bearer " + token }),
+});
+
+var chat = ollama.CreateChatClient("qwen3:8b", new ChatClientOptions
+{
+    Tools = tools.Tools,        // the model sees these tools on every request
+    RunToolCalls = true,        // the library runs the calls and returns the final answer
+});
+var answer = await chat.GetResponseAsync("List the files in my notes folder.");
+```
+
+- Tool names must be unique across servers; a duplicate makes `ConnectAsync` throw.
+- Without `RunToolCalls`, `Tools` are only declared to the model, and the application runs the calls it gets back.
+- Disposing the `McpToolSet` closes the connections and stops the server processes it started.
+- The fallback without tools (above) still applies to requests with MCP tools.
 
 ### Stop if idle
 

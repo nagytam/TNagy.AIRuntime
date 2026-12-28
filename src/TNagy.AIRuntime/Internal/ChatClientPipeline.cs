@@ -19,8 +19,8 @@ internal static class ChatClientPipeline
     }
 
     /// <summary>
-    /// Wraps the inner client with the tool fallback and the reasoning effort. Function invocation is not added: tool calls
-    /// stay with the application.
+    /// Wraps the inner client with the tool fallback, the tool list, the tool loop and the reasoning effort. The tool loop is
+    /// added only when <see cref="ChatClientOptions.RunToolCalls"/> is true; otherwise tool calls stay with the application.
     /// </summary>
     /// <param name="inner">The client that sends the requests.</param>
     /// <param name="options">The caller's options. Null uses the defaults.</param>
@@ -29,6 +29,17 @@ internal static class ChatClientPipeline
     {
         bool fallback = options?.RetryWithoutToolsOnServerError ?? fallbackByDefault;
         IChatClient client = fallback ? new ToolFallbackChatClient(inner) : inner;
+
+        if (options?.RunToolCalls == true)
+        {
+            client = new FunctionInvokingChatClient(client);
+        }
+
+        // Outermost, so the tool loop sees the tools in the request options and can run them.
+        if (options?.Tools is { Count: > 0 } tools)
+        {
+            client = new ToolDeclarationChatClient(client, tools);
+        }
 
         if (options?.ReasoningEffort is { } effort)
         {
@@ -39,6 +50,42 @@ internal static class ChatClientPipeline
         }
 
         return client;
+    }
+
+    /// <summary>
+    /// Adds the configured tools to each request, unless the request already has a tool with the same name. The request's own
+    /// options are not changed.
+    /// </summary>
+    internal sealed class ToolDeclarationChatClient(IChatClient inner, IReadOnlyList<AITool> tools) : DelegatingChatClient(inner)
+    {
+        public override Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            base.GetResponseAsync(messages, WithTools(options), cancellationToken);
+
+        public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            base.GetStreamingResponseAsync(messages, WithTools(options), cancellationToken);
+
+        private ChatOptions WithTools(ChatOptions? options)
+        {
+            ChatOptions merged = options?.Clone() ?? new ChatOptions();
+            var list = merged.Tools is null ? new List<AITool>() : new List<AITool>(merged.Tools);
+            var names = new HashSet<string>(list.Select(t => t.Name), StringComparer.Ordinal);
+            foreach (AITool tool in tools)
+            {
+                if (names.Add(tool.Name))
+                {
+                    list.Add(tool);
+                }
+            }
+
+            merged.Tools = list;
+            return merged;
+        }
     }
 
     /// <summary>
