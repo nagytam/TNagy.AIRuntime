@@ -25,19 +25,19 @@ public class OpenAICompatibleOptionsTests
     [TestMethod]
     public void Constructor_rejects_blank_id()
     {
-        Assert.ThrowsException<ArgumentException>(() => new OpenAICompatibleOptions(" ", "X", new Uri("http://localhost/v1")));
+        Assert.Throws<ArgumentException>(() => new OpenAICompatibleOptions(" ", "X", new Uri("http://localhost/v1")));
     }
 
     [TestMethod]
     public void Constructor_rejects_blank_display_name()
     {
-        Assert.ThrowsException<ArgumentException>(() => new OpenAICompatibleOptions("x", "", new Uri("http://localhost/v1")));
+        Assert.Throws<ArgumentException>(() => new OpenAICompatibleOptions("x", "", new Uri("http://localhost/v1")));
     }
 
     [TestMethod]
     public void Constructor_rejects_null_endpoint()
     {
-        Assert.ThrowsException<ArgumentNullException>(() => new OpenAICompatibleOptions("x", "X", null!));
+        Assert.Throws<ArgumentNullException>(() => new OpenAICompatibleOptions("x", "X", null!));
     }
 }
 
@@ -242,8 +242,8 @@ public class OpenAICompatibleProviderTests
     {
         using var provider = Provider(FakeHandler.Down());
 
-        Assert.ThrowsException<ArgumentException>(() => provider.CreateChatClient(""));
-        Assert.ThrowsException<ArgumentException>(() => provider.CreateEmbeddingGenerator(" "));
+        Assert.Throws<ArgumentException>(() => provider.CreateChatClient(""));
+        Assert.Throws<ArgumentException>(() => provider.CreateEmbeddingGenerator(" "));
     }
 
     [TestMethod]
@@ -292,14 +292,14 @@ public class LocalAIRuntimeTests
     [TestMethod]
     public void Constructor_rejects_duplicate_ids_case_insensitively()
     {
-        Assert.ThrowsException<ArgumentException>(() =>
+        Assert.Throws<ArgumentException>(() =>
             new LocalAIRuntime([Provider("Same").Object, Provider("same").Object]));
     }
 
     [TestMethod]
     public void Constructor_rejects_null_provider_list()
     {
-        Assert.ThrowsException<ArgumentNullException>(() => new LocalAIRuntime(null!));
+        Assert.Throws<ArgumentNullException>(() => new LocalAIRuntime(null!));
     }
 
     [TestMethod]
@@ -308,7 +308,7 @@ public class LocalAIRuntimeTests
         var runtime = new LocalAIRuntime([Provider("ollama").Object]);
 
         Assert.AreEqual("ollama", runtime.GetProvider("OLLAMA").Id);
-        Assert.ThrowsException<LocalAIException>(() => runtime.GetProvider("nope"));
+        Assert.Throws<LocalAIException>(() => runtime.GetProvider("nope"));
     }
 
     [TestMethod]
@@ -414,13 +414,13 @@ public class LocalAIRuntimeTests
     [TestMethod]
     public void Builder_rejects_null_provider()
     {
-        Assert.ThrowsException<ArgumentNullException>(() => LocalAIRuntime.CreateBuilder().AddProvider(null!));
+        Assert.Throws<ArgumentNullException>(() => LocalAIRuntime.CreateBuilder().AddProvider(null!));
     }
 
     [TestMethod]
     public void Builder_rejects_duplicate_ids()
     {
-        Assert.ThrowsException<ArgumentException>(() => LocalAIRuntime.CreateBuilder()
+        Assert.Throws<ArgumentException>(() => LocalAIRuntime.CreateBuilder()
             .AddOllama()
             .AddOllama()
             .Build());

@@ -57,7 +57,7 @@ public class ModelDownloadsTests
             await foreach (var _ in provider.PullAllAsync(["a", "b", "c"])) { }
         };
 
-        await Assert.ThrowsExceptionAsync<InsufficientDiskSpaceException>(action);
+        await Assert.ThrowsAsync<InsufficientDiskSpaceException>(action);
         CollectionAssert.AreEqual(new[] { "a" }, provider.Pulled);
     }
 
@@ -66,7 +66,7 @@ public class ModelDownloadsTests
     {
         var provider = new FakeProvider(installed: [], hasLibrary: false);
 
-        await Assert.ThrowsExceptionAsync<NotSupportedException>(() => provider.ListAvailableModelsAsync());
+        await Assert.ThrowsAsync<NotSupportedException>(() => provider.ListAvailableModelsAsync());
     }
 
     private sealed class FakeProvider(IEnumerable<string> installed, string? failOn = null, bool hasLibrary = true) : ILocalModelProvider

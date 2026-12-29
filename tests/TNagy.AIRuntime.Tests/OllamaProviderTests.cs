@@ -358,7 +358,7 @@ public class OllamaProviderModelTests
     {
         using var provider = new OllamaProvider(httpClient: new HttpClient(FakeHandler.Down()));
 
-        Assert.ThrowsException<ArgumentException>(() => provider.CreateChatClient(" "));
+        Assert.Throws<ArgumentException>(() => provider.CreateChatClient(" "));
     }
 
     [TestMethod]
@@ -366,7 +366,7 @@ public class OllamaProviderModelTests
     {
         using var provider = new OllamaProvider(httpClient: new HttpClient(FakeHandler.Down()));
 
-        Assert.ThrowsException<ArgumentException>(() => provider.CreateEmbeddingGenerator(""));
+        Assert.Throws<ArgumentException>(() => provider.CreateEmbeddingGenerator(""));
     }
 
     [TestMethod]
@@ -587,7 +587,7 @@ public class OllamaServerProcessTests
     [TestMethod]
     public void Start_with_missing_executable_throws_win32_exception()
     {
-        Assert.ThrowsException<System.ComponentModel.Win32Exception>(() =>
+        Assert.Throws<System.ComponentModel.Win32Exception>(() =>
             OllamaServerProcessStarter.Start("/tnagy/definitely/missing/ollama"));
     }
 
