@@ -23,6 +23,7 @@ public static class ModelCatalogXml
     private const string PublisherElement = "publisher";
     private const string ModelElement = "model";
     private const string BenchmarkElement = "benchmark";
+    private const string BrowserElement = "browser";
     private const string DateFormat = "yyyy-MM-dd";
 
     public static ModelCatalog Read(Stream stream)
@@ -104,8 +105,22 @@ public static class ModelCatalogXml
             intelligence: model.Attribute("intelligence") is { } intelligence
                 ? double.Parse(intelligence.Value, CultureInfo.InvariantCulture)
                 : null,
-            details: ReadDetails(model));
+            details: ReadDetails(model),
+            browser: model.Element(BrowserElement) is { } browser ? ReadBrowser(browser) : null);
     }
+
+    private static BrowserModel ReadBrowser(XElement browser) => new(
+        Required(browser, "runtime"),
+        Languages: browser.Attribute("languages")?.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [],
+        MemoryMb: OptionalDouble(browser, "memoryMb"),
+        Tuning: browser.Attribute("tuning") is { } tuning ? Enum.Parse<ModelTuning>(tuning.Value, ignoreCase: false) : ModelTuning.Instruct,
+        NativeToolSupport: browser.Attribute("nativeToolSupport")?.Value,
+        Score: OptionalDouble(browser, "score"),
+        ScoreIsBenchmarked: OptionalBool(browser, "scoreIsBenchmarked") ?? false,
+        ScoreSource: browser.Attribute("scoreSource")?.Value,
+        LicenseName: browser.Attribute("licenseName")?.Value,
+        LicenseUrl: browser.Attribute("licenseUrl") is { } url ? new Uri(url.Value, UriKind.Absolute) : null,
+        LicenseRestricted: OptionalBool(browser, "licenseRestricted") ?? false);
 
     private static ModelDetails ReadDetails(XElement model) => new(
         InputPricePerMillion: OptionalDouble(model, "inputPricePerMillion"),
@@ -190,12 +205,68 @@ public static class ModelCatalogXml
 
         AddDetails(element, model.Details);
 
+        if (model.Browser is { } browser)
+        {
+            element.Add(WriteBrowser(browser));
+        }
+
         element.Add(model.Benchmarks.Select(benchmark => new XElement(BenchmarkElement,
             new XAttribute("name", benchmark.Name),
             new XAttribute("score", benchmark.Score.ToString("0.###", CultureInfo.InvariantCulture)),
             benchmark.Source is null ? null : new XAttribute("source", benchmark.Source),
             benchmark.SourceUrl is null ? null : new XAttribute("sourceUrl", benchmark.SourceUrl.AbsoluteUri),
             benchmark.AsOf is null ? null : new XAttribute("asOf", benchmark.AsOf.Value.ToString(DateFormat, CultureInfo.InvariantCulture)))));
+
+        return element;
+    }
+
+    private static XElement WriteBrowser(BrowserModel browser)
+    {
+        var element = new XElement(BrowserElement,
+            new XAttribute("runtime", browser.Runtime),
+            new XAttribute("tuning", browser.Tuning.ToString()));
+
+        if (browser.Languages.Count > 0)
+        {
+            element.Add(new XAttribute("languages", string.Join(';', browser.Languages)));
+        }
+
+        if (browser.MemoryMb is { } memory)
+        {
+            element.Add(new XAttribute("memoryMb", memory.ToString("0.##", CultureInfo.InvariantCulture)));
+        }
+
+        if (browser.NativeToolSupport is { } tools)
+        {
+            element.Add(new XAttribute("nativeToolSupport", tools));
+        }
+
+        if (browser.Score is { } score)
+        {
+            element.Add(new XAttribute("score", score.ToString("0.##", CultureInfo.InvariantCulture)));
+        }
+
+        element.Add(new XAttribute("scoreIsBenchmarked", browser.ScoreIsBenchmarked ? "true" : "false"));
+
+        if (browser.ScoreSource is { } source)
+        {
+            element.Add(new XAttribute("scoreSource", source));
+        }
+
+        if (browser.LicenseName is { } license)
+        {
+            element.Add(new XAttribute("licenseName", license));
+        }
+
+        if (browser.LicenseUrl is { } url)
+        {
+            element.Add(new XAttribute("licenseUrl", url.AbsoluteUri));
+        }
+
+        if (browser.LicenseRestricted)
+        {
+            element.Add(new XAttribute("licenseRestricted", "true"));
+        }
 
         return element;
     }

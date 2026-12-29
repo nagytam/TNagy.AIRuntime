@@ -16,7 +16,8 @@ public sealed record AiModel
         IReadOnlyList<BenchmarkScore>? benchmarks = null,
         string? id = null,
         double? intelligence = null,
-        ModelDetails? details = null)
+        ModelDetails? details = null,
+        BrowserModel? browser = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(description);
@@ -35,6 +36,7 @@ public sealed record AiModel
         Benchmarks = benchmarks ?? [];
         Intelligence = intelligence;
         Details = details ?? ModelDetails.None;
+        Browser = browser;
     }
 
     /// <summary>A copy of this release with the given scores added. A score replaces an earlier one of the same benchmark.</summary>
@@ -44,12 +46,12 @@ public sealed record AiModel
         var added = scores.ToList();
         var kept = Benchmarks.Where(existing => added.TrueForAll(score => !string.Equals(score.Name, existing.Name, StringComparison.OrdinalIgnoreCase)));
 
-        return new AiModel(Name, Description, Inputs, ContextWindowTokens, License, ReleaseDate, kept.Concat(added).ToList(), Id, Intelligence, Details);
+        return new AiModel(Name, Description, Inputs, ContextWindowTokens, License, ReleaseDate, kept.Concat(added).ToList(), Id, Intelligence, Details, Browser);
     }
 
     /// <summary>A copy of this release with the given intelligence on the mind map's scale.</summary>
     public AiModel WithIntelligence(double intelligence) =>
-        new(Name, Description, Inputs, ContextWindowTokens, License, ReleaseDate, Benchmarks, Id, intelligence, Details);
+        new(Name, Description, Inputs, ContextWindowTokens, License, ReleaseDate, Benchmarks, Id, intelligence, Details, Browser);
 
     /// <summary>The key the updater matches a release by, such as the OpenRouter id "anthropic/claude-opus-5.5".</summary>
     public string Id { get; }
@@ -77,4 +79,10 @@ public sealed record AiModel
 
     /// <summary>The price, output limit, knowledge cutoff and capabilities of the release, when the source states them.</summary>
     public ModelDetails Details { get; }
+
+    /// <summary>
+    /// How this release runs in a web browser, when it is one of the models a browser runs (WebLLM, the Prompt API and the
+    /// other browser runtimes). Null for a release that runs only on a server. See <see cref="BrowserModel"/>.
+    /// </summary>
+    public BrowserModel? Browser { get; }
 }
