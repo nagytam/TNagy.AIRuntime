@@ -43,7 +43,7 @@ public class DockerModelRunnerProviderTests
 
         var provider = new DockerModelRunnerProvider(new DockerModelRunnerOptions { ExecutablePath = dockerPath }, runner.Object);
 
-        var ex = await Assert.ThrowsExceptionAsync<LocalAIException>(async () =>
+        var ex = await Assert.ThrowsAsync<LocalAIException>(async () =>
         {
             await foreach (var _ in provider.PullModelAsync("ai/missing")) { }
         });
@@ -89,7 +89,7 @@ public class DockerModelRunnerProviderTests
             runner.Object,
             new HttpClient(FakeHandler.Down()));
 
-        await Assert.ThrowsExceptionAsync<ProviderUnavailableException>(() => provider.StartAsync());
+        await Assert.ThrowsAsync<ProviderUnavailableException>(() => provider.StartAsync());
     }
 
     [TestMethod]
@@ -151,7 +151,7 @@ public class MlxLmProviderTests
     {
         var provider = new MlxLmProvider(new MlxLmOptions());
 
-        await Assert.ThrowsExceptionAsync<LocalAIException>(async () =>
+        await Assert.ThrowsAsync<LocalAIException>(async () =>
         {
             await foreach (var _ in provider.PullModelAsync("not a repository")) { }
         });
@@ -178,7 +178,7 @@ public class MlxLmProviderTests
     {
         var provider = new MlxLmProvider(new MlxLmOptions());
 
-        Assert.ThrowsException<LocalAIException>(() => provider.CreateEmbeddingGenerator("mlx-community/x"));
+        Assert.Throws<LocalAIException>(() => provider.CreateEmbeddingGenerator("mlx-community/x"));
     }
 }
 
@@ -223,7 +223,7 @@ public class LlamafileProviderTests
         });
 
         // Without this check the llama.cpp provider would start llama-server from PATH instead.
-        Assert.ThrowsException<ProviderNotInstalledException>(() => provider.CreateChatClient("model.gguf"));
+        Assert.Throws<ProviderNotInstalledException>(() => provider.CreateChatClient("model.gguf"));
     }
 
     [TestMethod]

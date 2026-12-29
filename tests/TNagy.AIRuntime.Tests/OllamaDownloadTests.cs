@@ -35,9 +35,9 @@ public class OllamaDownloadTests
     {
         Assert.AreEqual("0.13.5", new OllamaDownloadOptions("v0.13.5", "x").Version);
         Assert.AreEqual("0.14.0-rc1", new OllamaDownloadOptions("0.14.0-rc1", "x").Version);
-        Assert.ThrowsException<ArgumentException>(() => new OllamaDownloadOptions("../0.13.5", "x"));
-        Assert.ThrowsException<ArgumentException>(() => new OllamaDownloadOptions("0.13 5", "x"));
-        Assert.ThrowsException<ArgumentException>(() => new OllamaDownloadOptions("  ", "x"));
+        Assert.Throws<ArgumentException>(() => new OllamaDownloadOptions("../0.13.5", "x"));
+        Assert.Throws<ArgumentException>(() => new OllamaDownloadOptions("0.13 5", "x"));
+        Assert.Throws<ArgumentException>(() => new OllamaDownloadOptions("  ", "x"));
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public class OllamaDownloadTests
         var archive = Tgz(("bin/ollama", "x"));
         var handler = Handler(archive, digest: null);
 
-        await Assert.ThrowsExceptionAsync<InvalidDataException>(() => Install(new OllamaDownloadOptions("0.13.5", temp.Path), handler));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Install(new OllamaDownloadOptions("0.13.5", temp.Path), handler));
         Assert.IsFalse(Directory.Exists(Path.Combine(temp.Path, "0.13.5")));
     }
 
@@ -78,7 +78,7 @@ public class OllamaDownloadTests
         var archive = Tgz(("bin/ollama", "x"));
         var handler = Handler(archive, digest: new string('0', 64));
 
-        await Assert.ThrowsExceptionAsync<InvalidDataException>(() => Install(new OllamaDownloadOptions("0.13.5", temp.Path), handler));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Install(new OllamaDownloadOptions("0.13.5", temp.Path), handler));
         Assert.IsFalse(Directory.Exists(Path.Combine(temp.Path, "0.13.5")));
         var downloads = Path.Combine(temp.Path, ".downloads");
         Assert.IsTrue(!Directory.Exists(downloads) || Directory.GetFiles(downloads).Length == 0, "The refused download is deleted.");
@@ -118,7 +118,7 @@ public class OllamaDownloadTests
         using var temp = new TempDirectory();
         var handler = new FakeHandler(_ => FakeHandler.NotFound());
 
-        var error = await Assert.ThrowsExceptionAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
             () => Install(new OllamaDownloadOptions("0.13.5", temp.Path), handler));
         StringAssert.Contains(error.Message, "0.13.5");
     }

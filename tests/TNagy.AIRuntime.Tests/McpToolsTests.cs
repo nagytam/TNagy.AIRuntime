@@ -23,8 +23,8 @@ public class McpServerOptionsTests
     [TestMethod]
     public void Stdio_rejects_blank_command_and_blank_name()
     {
-        Assert.ThrowsException<ArgumentException>(() => McpServerOptions.Stdio("files", " "));
-        Assert.ThrowsException<ArgumentException>(() => McpServerOptions.Stdio(" ", "npx"));
+        Assert.Throws<ArgumentException>(() => McpServerOptions.Stdio("files", " "));
+        Assert.Throws<ArgumentException>(() => McpServerOptions.Stdio(" ", "npx"));
     }
 
     [TestMethod]
@@ -34,17 +34,17 @@ public class McpServerOptionsTests
 
         Assert.AreEqual("https://example.test/mcp", options.Endpoint!.ToString());
         Assert.IsNull(options.Command);
-        Assert.ThrowsException<ArgumentException>(() => McpServerOptions.Http("remote", new Uri("ftp://example.test/mcp")));
+        Assert.Throws<ArgumentException>(() => McpServerOptions.Http("remote", new Uri("ftp://example.test/mcp")));
     }
 
     [TestMethod]
     public void Process_only_settings_are_rejected_for_http_servers()
     {
         var http = McpServerOptions.Http("remote", new Uri("http://localhost:3000/mcp"));
-        Assert.ThrowsException<InvalidOperationException>(() => http.WithWorkingDirectory("/tmp"));
+        Assert.Throws<InvalidOperationException>(() => http.WithWorkingDirectory("/tmp"));
 
         var stdio = McpServerOptions.Stdio("files", "npx");
-        Assert.ThrowsException<InvalidOperationException>(() => stdio.WithHeaders(new Dictionary<string, string> { ["x"] = "y" }));
+        Assert.Throws<InvalidOperationException>(() => stdio.WithHeaders(new Dictionary<string, string> { ["x"] = "y" }));
     }
 }
 
