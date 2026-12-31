@@ -37,13 +37,39 @@ jobs:
           echo "Linux jobs run on $runner"
           echo "runner=$runner" >> "$GITHUB_OUTPUT"
 
+  # Prefers our own Windows runner when it is online and idle, otherwise GitHub's. Needs the repository
+  # secret RUNNER_STATUS_TOKEN (fine-grained token, Administration: read). Without it, everything runs on GitHub's.
+  pick-windows-runner:
+    name: Pick the Windows runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          REPO: ${{ github.repository }}
+          # Runner labels, most preferred first.
+          PREFERRED: github-runner-windows
+        run: |
+          runner='"windows-latest"'
+          if [ -n "$GH_TOKEN" ] && idle=$(gh api "repos/$REPO/actions/runners?per_page=100" --jq '.runners[] | select(.status == "online" and (.busy | not)) | .labels[].name'); then
+            for label in $PREFERRED; do
+              if grep -qxF "$label" <<< "$idle"; then runner="[\"$label\"]"; break; fi
+            done
+          fi
+          echo "Windows jobs run on $runner"
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+
   build:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-    needs: pick-runner
-    runs-on: ${{ matrix.os == 'ubuntu-latest' && fromJSON(needs.pick-runner.outputs.runner) || matrix.os }}
+    needs: [pick-runner, pick-windows-runner]
+    runs-on: ${{ matrix.os == 'ubuntu-latest' && fromJSON(needs.pick-runner.outputs.runner) || matrix.os == 'windows-latest' && fromJSON(needs.pick-windows-runner.outputs.runner) || matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
