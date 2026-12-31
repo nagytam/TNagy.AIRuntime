@@ -368,3 +368,7 @@ MIT. See [LICENSE](https://github.com/nagytam/TNagy.AIRuntime/blob/main/LICENSE)
 ## AIGameEngine
 
 The `TNagy.AIGameEngine` package describes a board game's rules and position to an AI model, asks for the next move and returns only legal moves. It plays chess, Go and eight more games. See [its README](src/TNagy.AIGameEngine/README.md).
+
+## AIAgents
+
+The `TNagy.AIAgents` package adds agents and subagents on top of any `IChatClient`: instructions, tools and delegation within set limits. See [its README](src/TNagy.AIAgents/README.md).
