@@ -165,6 +165,17 @@ ModelMemoryUsage usage = await runtime.GetModelMemoryUsageAsync();   // summed c
 
 Each model is charged its file size (Ollama's reported size). Downloads reserve their remaining bytes on the volume while they run, so two pulls to the same disk cannot both pass the free-space check. Ollama reports its layers one at a time, so for Ollama only the layer in progress is reserved. Limits do not cover providers you add with `AddProvider`, OpenAI-compatible endpoints or Docker Model Runner, and a chat request to Ollama can load a model that the limit has not yet seen until the next load or usage call.
 
+### Skills
+
+A skill is a folder with a `SKILL.md` file: front matter with `name` and `description`, then the instructions. `AgentSkills.Load` reads every skill in a directory, and `ChatClientOptions.Skills` gives them to a model on any provider that supports tool calls:
+
+```csharp
+var skills = AgentSkills.Load(@"D:\skills");   // D:\skills\pdf-forms\SKILL.md, ...
+IChatClient chat = ollama.CreateChatClient("llama3.2", new ChatClientOptions { Skills = skills });
+```
+
+Each request gets a system message that lists the skills and their descriptions. The model calls `load_skill` to read a skill's instructions when a task matches it, and `read_skill_file` for a file in the skill's folder (paths outside the folder are refused). The library runs these two tools, so setting `Skills` turns on the tool loop. Skill names are lowercase letters, digits and hyphens, at most 64 characters.
+
 ### OpenAI-compatible endpoints
 
 Endpoints can change while the application runs:

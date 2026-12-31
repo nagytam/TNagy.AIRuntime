@@ -39,4 +39,11 @@ public sealed class ChatClientOptions
     /// application.
     /// </summary>
     public bool? RunToolCalls { get; set; }
+
+    /// <summary>
+    /// Skills the model may use. Each request gets a system message that lists the skills, and the skills' tools
+    /// (<c>load_skill</c>, <c>read_skill_file</c>). The skills' tools are run by the library, so setting this turns on the
+    /// tool loop even when <see cref="RunToolCalls"/> is not set. Null or empty adds nothing.
+    /// </summary>
+    public TNagy.AIRuntime.Skills.AgentSkills? Skills { get; set; }
 }
