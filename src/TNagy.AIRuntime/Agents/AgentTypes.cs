@@ -1,8 +1,9 @@
 using Microsoft.Extensions.AI;
 
-namespace TNagy.AIAgents;
+namespace TNagy.AIRuntime.Agents;
 
-public sealed class AgentOptions
+/// <summary>What an agent is told, what it can use and how far it goes.</summary>
+public sealed record AgentOptions
 {
     /// <summary>The system prompt.</summary>
     public string? Instructions { get; init; }
@@ -72,5 +73,6 @@ public sealed record SubagentCall(string Agent, int Depth, string Task, string? 
 /// </summary>
 public sealed record AgentResult(ChatResponse Response, IReadOnlyList<SubagentCall> SubagentCalls)
 {
+    /// <summary>The text of the agent's answer.</summary>
     public string Text => Response.Text;
 }

@@ -1,6 +1,10 @@
 using Microsoft.Extensions.AI;
+using Moq;
 
-namespace TNagy.AIAgents.Tests;
+using TNagy.AIRuntime.Agents;
+using TNagy.AIRuntime.Skills;
+
+namespace TNagy.AIRuntime.Tests;
 
 [TestClass]
 public sealed class AgentTests
@@ -114,6 +118,34 @@ public sealed class AgentTests
         Assert.ThrowsExactly<ArgumentException>(() => new Agent("has space", client));
         Assert.ThrowsExactly<ArgumentException>(() => new Agent("line\n", client));
         Assert.ThrowsExactly<ArgumentException>(() => new Agent("lead", client, new AgentOptions { Subagents = [child, child] }));
+    }
+
+    [TestMethod]
+    public async Task CreateAgent_SetsUpTheClientAndMovesToolsAndSkillsToTheAgent()
+    {
+        var client = new ScriptedClient((_, _) => Say("ok"));
+        ChatClientOptions? used = null;
+        var provider = new Mock<ILocalModelProvider>();
+        provider.Setup(p => p.CreateChatClient("m", It.IsAny<ChatClientOptions>()))
+            .Callback((string _, ChatClientOptions? o) => used = o)
+            .Returns(client);
+        var tool = AIFunctionFactory.Create(() => "ok", "from_client");
+        var skills = AgentSkills.FromSkills([new AgentSkill("pdf-forms", "Fills forms.", "Do it.", "")]);
+
+        var agent = provider.Object.CreateAgent("a", "m", new AgentOptions { Instructions = "Be brief." },
+            new ChatClientOptions { Tools = [tool], Skills = skills, RunToolCalls = true, ReasoningEffort = ReasoningEffort.None });
+        await agent.RunAsync("Hi");
+
+        Assert.IsNotNull(used);
+        Assert.AreEqual(false, used.RetryWithoutToolsOnServerError);
+        Assert.AreEqual(ReasoningEffort.None, used.ReasoningEffort);
+        Assert.IsNull(used.RunToolCalls);
+        Assert.IsNull(used.Tools);
+        Assert.IsNull(used.Skills);
+        var request = client.Requests.Single();
+        Assert.StartsWith("Be brief.", request.Messages[0].Text);
+        Assert.Contains("pdf-forms", request.Messages[0].Text);
+        CollectionAssert.AreEquivalent(new[] { "from_client", "load_skill", "read_skill_file" }, request.Options!.Tools!.Select(t => t.Name).ToArray());
     }
 
     private static ChatResponse Say(string text) => new(new ChatMessage(ChatRole.Assistant, text));
