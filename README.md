@@ -27,6 +27,7 @@ These are general guidance, not tested limits. Each provider runs whatever backe
 **Memory.** A model needs its file size in RAM or GPU memory, plus room for the context cache. A 4-bit 7-8B model is about 4-5 GB; allow at least 8 GB of free memory for it. `GetMemoryInfoAsync` reports available system memory on Linux only.
 
 ## Usage
+- **Agents and subagents**: give a model instructions and tools, and let it delegate tasks to other agents within set limits.
 - **Model lifecycle**: load and unload models, list what is loaded with memory use, check disk space before downloads, stop servers when idle, restart servers.
 - **Logging**: every provider reports through `ILogger`.
 - **Extension point**: implement `ILocalModelProvider` for another platform.
@@ -175,6 +176,48 @@ IChatClient chat = ollama.CreateChatClient("llama3.2", new ChatClientOptions { S
 ```
 
 Each request gets a system message that lists the skills and their descriptions. The model calls `load_skill` to read a skill's instructions when a task matches it, and `read_skill_file` for a file in the skill's folder (paths outside the folder are refused). The library runs these two tools, so setting `Skills` turns on the tool loop. Skill names are lowercase letters, digits and hyphens, at most 64 characters.
+
+### Agents and subagents
+
+An agent is a chat client with a name, instructions and tools. A subagent is an agent offered to another agent as a tool.
+
+```csharp
+using Microsoft.Extensions.AI;
+using TNagy.AIRuntime.Agents;
+
+var researcher = ollama.CreateAgent("researcher", "qwen3.5:4b", new AgentOptions
+{
+    Description = "Looks up facts about a topic.",
+    Instructions = "Answer with short, factual notes.",
+    Tools = [AIFunctionFactory.Create(SearchNotes, "search_notes", "Searches the notes.")],
+});
+
+var writer = ollama.CreateAgent("writer", "qwen3.5:latest", new AgentOptions
+{
+    Instructions = "Ask the researcher for facts before you write.",
+    Subagents = [researcher],
+});
+
+var result = await writer.RunAsync("Write a paragraph about our release process.");
+Console.WriteLine(result.Text);
+foreach (var call in result.SubagentCalls)
+    Console.WriteLine($"{call.Agent}: {call.Task} -> {call.Reply}");
+```
+
+- A subagent starts with its own instructions and the task it was given. It does not see the parent's conversation.
+- `AgentRunLimits` bounds one run: `MaxDepth` levels of delegation (2 by default) and `MaxSubagentCalls` calls in total (10).
+  `AgentOptions.MaxIterations` bounds the rounds of tool calls of each agent.
+- Calls run one after another unless `AllowConcurrentToolCalls` is set.
+- A failing subagent or tool is reported to the model as an error, and the run goes on. Repeated failures end the run with
+  the exception. `SubagentCall.Error` holds a subagent's exception.
+- To continue a conversation, pass a list of messages to `RunAsync`, then add `result.Response.Messages` and the next
+  message to it.
+- `CreateAgent` takes `ChatClientOptions` too. Its tools, including MCP tools, and its skills become the agent's.
+- `CreateAgent` turns the fallback without tools off, so a request with tools that the server refuses is an error.
+- `new Agent(name, client, options)` makes an agent from any `IChatClient`. Such a client should not run tool calls itself
+  (`RunToolCalls`, `Skills`), or `MaxIterations` no longer applies.
+- Not every model calls tools well. `result.SubagentCalls` shows whether delegation happened. Tool definitions also count
+  against the context length, which can be small by default.
 
 ### OpenAI-compatible endpoints
 
@@ -368,7 +411,3 @@ MIT. See [LICENSE](https://github.com/nagytam/TNagy.AIRuntime/blob/main/LICENSE)
 ## AIGameEngine
 
 The `TNagy.AIGameEngine` package describes a board game's rules and position to an AI model, asks for the next move and returns only legal moves. It plays chess, Go and eight more games. See [its README](src/TNagy.AIGameEngine/README.md).
-
-## AIAgents
-
-The `TNagy.AIAgents` package adds agents and subagents on top of any `IChatClient`: instructions, tools and delegation within set limits. See [its README](src/TNagy.AIAgents/README.md).

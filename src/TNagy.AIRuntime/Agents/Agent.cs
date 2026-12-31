@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 
-namespace TNagy.AIAgents;
+namespace TNagy.AIRuntime.Agents;
 
 /// <summary>
 /// A chat client with a name, instructions and tools. The agent runs the tools the model calls, and can delegate a task to
@@ -56,6 +56,7 @@ public sealed partial class Agent
         }
     }
 
+    /// <summary>The agent's name, and the tool name a parent agent offers it under.</summary>
     public string Name { get; }
 
     /// <summary>What a parent agent's model is told about this agent, so it knows when to delegate to it.</summary>
