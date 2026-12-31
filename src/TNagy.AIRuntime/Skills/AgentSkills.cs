@@ -29,6 +29,10 @@ public sealed class AgentSkills
 
     private static readonly Regex NamePattern = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 
+    // A block text header: the style, an optional indentation digit and chomping sign in either order, and maybe a comment.
+    private static readonly Regex BlockHeader = new(
+        @"^(?<style>[>|])(?:(?<indent>[1-9])[+-]?|[+-](?<indent>[1-9])?)?(?:\s+#.*)?$", RegexOptions.CultureInvariant);
+
     private readonly Dictionary<string, AgentSkill> _byName;
 
     private AgentSkills(IReadOnlyList<AgentSkill> skills)
@@ -200,14 +204,15 @@ public sealed class AgentSkills
         string? description = null;
         for (int i = 1; i < end; i++)
         {
+            // An indented line belongs to the key above it, so it never starts a key of its own.
             int colon = lines[i].IndexOf(':');
-            if (colon <= 0)
+            if (colon <= 0 || char.IsWhiteSpace(lines[i][0]))
             {
                 continue;
             }
 
             string key = lines[i][..colon].Trim();
-            string value = Unquote(lines[i][(colon + 1)..].Trim());
+            string value = ReadValue(lines[i][(colon + 1)..].Trim(), lines[(i + 1)..end]);
             if (key == "name")
             {
                 name = value;
@@ -231,6 +236,68 @@ public sealed class AgentSkills
         ValidateName(name);
         string body = string.Join('\n', lines.Skip(end + 1)).Trim();
         return new AgentSkill(name, description, body, folder);
+    }
+
+    /// <summary>
+    /// The value of a front matter key: the text after the colon together with the indented lines below it. This covers the
+    /// YAML forms skill files use: plain and quoted text over several lines, and block text (<c>&gt;</c> and <c>|</c>).
+    /// </summary>
+    private static string ReadValue(string first, string[] following)
+    {
+        string[] continuation = following.TakeWhile(l => string.IsNullOrWhiteSpace(l) || char.IsWhiteSpace(l[0])).ToArray();
+        Match block = BlockHeader.Match(first);
+        if (!block.Success)
+        {
+            IEnumerable<string> parts = continuation.Select(l => l.Trim()).Prepend(first).Where(l => l.Length > 0);
+            return Unquote(string.Join(' ', parts));
+        }
+
+        // The block's indentation is the header's digit when it has one, otherwise that of its first line with text.
+        int indent = block.Groups["indent"].Success
+            ? block.Groups["indent"].Value[0] - '0'
+            : continuation.Where(l => !string.IsNullOrWhiteSpace(l)).Select(Indentation).FirstOrDefault();
+        string[] text = continuation.Select(l => l.Length > indent ? l[indent..] : string.Empty).ToArray();
+        return (block.Groups["style"].Value == "|" ? string.Join('\n', text) : Fold(text)).Trim();
+    }
+
+    private static int Indentation(string line) => line.Length - line.TrimStart().Length;
+
+    /// <summary>
+    /// Joins the lines of a folded block: lines of one paragraph with a space, while an empty line or a more indented line
+    /// keeps its line break.
+    /// </summary>
+    private static string Fold(string[] lines)
+    {
+        var text = new StringBuilder();
+        string? previous = null;
+        int emptyLines = 0;
+        foreach (string line in lines)
+        {
+            if (line.Length == 0)
+            {
+                emptyLines++;
+                continue;
+            }
+
+            if (previous is not null)
+            {
+                bool keepsBreak = char.IsWhiteSpace(line[0]) || char.IsWhiteSpace(previous[0]);
+                if (emptyLines == 0 && !keepsBreak)
+                {
+                    text.Append(' ');
+                }
+                else
+                {
+                    text.Append('\n', emptyLines + (keepsBreak ? 1 : 0));
+                }
+            }
+
+            text.Append(line);
+            previous = line;
+            emptyLines = 0;
+        }
+
+        return text.ToString();
     }
 
     private static void ValidateName(string name)

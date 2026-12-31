@@ -69,6 +69,53 @@ public class AgentSkillsTests
     }
 
     [TestMethod]
+    [DataRow(">\n  Fills PDF forms.\n  Use it for forms.", "Fills PDF forms. Use it for forms.")]
+    [DataRow(">-\n  Fills PDF forms.\n\n  Use it for forms.", "Fills PDF forms.\nUse it for forms.")]
+    [DataRow(">\n  Steps:\n    - fill\n  Done.", "Steps:\n  - fill\nDone.")]
+    [DataRow("|\n  Fills PDF forms.\n  Use it for forms.", "Fills PDF forms.\nUse it for forms.")]
+    [DataRow("|2-\n    indented\n  plain", "indented\nplain")]
+    [DataRow("> # folded\n  Fills PDF forms.", "Fills PDF forms.")]
+    [DataRow("Fills PDF forms.\n  Use it for forms.", "Fills PDF forms. Use it for forms.")]
+    [DataRow("\n  Fills PDF forms.", "Fills PDF forms.")]
+    [DataRow("\"Fills PDF forms.\n  Use it for forms.\"", "Fills PDF forms. Use it for forms.")]
+    public void Load_reads_a_description_that_spans_lines(string yaml, string expected)
+    {
+        string root = NewDirectory();
+        Directory.CreateDirectory(Path.Combine(root, "pdf-forms"));
+        File.WriteAllText(Path.Combine(root, "pdf-forms", "SKILL.md"),
+            $"---\nname: pdf-forms\ndescription: {yaml}\nlicense: MIT\n---\nBody.\n".Replace("\n", "\r\n"));
+
+        AgentSkill skill = AgentSkills.Load(root).Skills.Single();
+
+        Assert.AreEqual(expected, skill.Description);
+        Assert.AreEqual("Body.", skill.Instructions);
+    }
+
+    [TestMethod]
+    public void Load_ignores_keys_nested_under_another_key()
+    {
+        string root = NewDirectory();
+        Directory.CreateDirectory(Path.Combine(root, "outer"));
+        File.WriteAllText(Path.Combine(root, "outer", "SKILL.md"),
+            "---\nname: outer\ndescription: Outer.\nmetadata:\n  name: inner\n  description: Inner.\n---\nBody.");
+
+        AgentSkill skill = AgentSkills.Load(root).Skills.Single();
+
+        Assert.AreEqual("outer", skill.Name);
+        Assert.AreEqual("Outer.", skill.Description);
+    }
+
+    [TestMethod]
+    public void Load_rejects_an_empty_block_description()
+    {
+        string root = NewDirectory();
+        Directory.CreateDirectory(Path.Combine(root, "empty"));
+        File.WriteAllText(Path.Combine(root, "empty", "SKILL.md"), "---\nname: empty\ndescription: >\n---\nBody.");
+
+        Assert.Throws<LocalAIException>(() => AgentSkills.Load(root));
+    }
+
+    [TestMethod]
     public void Load_rejects_an_invalid_name()
     {
         string root = NewDirectory();
