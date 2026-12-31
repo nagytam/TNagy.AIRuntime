@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
+using TNagy.AIRuntime.Skills;
 
 namespace TNagy.AIRuntime.Internal;
 
@@ -30,15 +31,23 @@ internal static class ChatClientPipeline
         bool fallback = options?.RetryWithoutToolsOnServerError ?? fallbackByDefault;
         IChatClient client = fallback ? new ToolFallbackChatClient(inner) : inner;
 
-        if (options?.RunToolCalls == true)
+        // The skills' tools are run by the library, so the tool loop is on whenever skills are set.
+        AgentSkills? skills = options?.Skills is { Skills.Count: > 0 } configuredSkills ? configuredSkills : null;
+        if (options?.RunToolCalls == true || skills is not null)
         {
             client = new FunctionInvokingChatClient(client);
         }
 
         // Outermost, so the tool loop sees the tools in the request options and can run them.
-        if (options?.Tools is { Count: > 0 } tools)
+        IReadOnlyList<AITool> tools = ConfiguredTools(options, skills);
+        if (tools.Count > 0)
         {
             client = new ToolDeclarationChatClient(client, tools);
+        }
+
+        if (skills is not null)
+        {
+            client = new SkillInstructionsChatClient(client, skills.Instructions);
         }
 
         if (options?.ReasoningEffort is { } effort)
@@ -50,6 +59,41 @@ internal static class ChatClientPipeline
         }
 
         return client;
+    }
+
+    private static IReadOnlyList<AITool> ConfiguredTools(ChatClientOptions? options, AgentSkills? skills)
+    {
+        var tools = new List<AITool>();
+        if (options?.Tools is { } configured)
+        {
+            tools.AddRange(configured);
+        }
+
+        if (skills is not null)
+        {
+            tools.AddRange(skills.Tools);
+        }
+
+        return tools;
+    }
+
+    /// <summary>Adds the skills' system message to the start of each request. The caller's messages are not changed.</summary>
+    internal sealed class SkillInstructionsChatClient(IChatClient inner, string instructions) : DelegatingChatClient(inner)
+    {
+        public override Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            base.GetResponseAsync(WithInstructions(messages), options, cancellationToken);
+
+        public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            base.GetStreamingResponseAsync(WithInstructions(messages), options, cancellationToken);
+
+        private IEnumerable<ChatMessage> WithInstructions(IEnumerable<ChatMessage> messages) =>
+            new[] { new ChatMessage(ChatRole.System, instructions) }.Concat(messages);
     }
 
     /// <summary>
