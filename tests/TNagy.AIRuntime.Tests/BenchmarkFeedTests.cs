@@ -61,7 +61,7 @@ public class BenchmarkFeedTests
         // 1 SWE-bench Verified score and 1 IQ test score.
         var scores = BundledModelCatalog.Load().Publishers.SelectMany(publisher => publisher.Models).SelectMany(model => model.Benchmarks).ToList();
 
-        Assert.AreEqual(47, scores.Count);
+        Assert.AreEqual(48, scores.Count);
         Assert.IsTrue(scores.All(score => score.Source is not null));
     }
 
